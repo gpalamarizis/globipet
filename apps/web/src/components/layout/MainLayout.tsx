@@ -74,7 +74,9 @@ const exploreGroups: { labelKey: string; items: NavItem[] }[] = [
  * μηνύματα, νομικά, συγκαταθέσεις (cookies) και βοήθεια. Ίδια λίστα με το
  * PROVIDER_SHARED του κινητού (mobile/app/_layout.tsx).
  */
-const PROVIDER_SHARED_PATHS = ['/profile', '/inbox', '/privacy', '/terms', '/delete-account', '/account-deletion', '/cookies', '/help', '/faq', '/contact', '/about']
+// + οι σελίδες εργασίας: κτηνίατρος (/my-patients → /passport?petId=) και
+// γιατρός προσωπικού (/my-appointments) — συνήθως λογαριασμοί παρόχου.
+const PROVIDER_SHARED_PATHS = ['/profile', '/inbox', '/privacy', '/terms', '/delete-account', '/account-deletion', '/cookies', '/help', '/faq', '/contact', '/about', '/my-patients', '/my-appointments', '/passport']
 
 /**
  * Υιοθεσία για καταφύγια/φιλοζωικά (καθαροί πάροχοι): η διαχείριση είναι στην

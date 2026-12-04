@@ -79,14 +79,14 @@ export default function AdminPayoutsPage() {
           <h2 className="font-semibold text-gray-900 dark:text-white">{t('merchant.statement.dac7Title')}</h2>
           <p className="text-sm text-gray-500 mt-1">{t('merchant.statement.dac7Hint')}</p>
         </div>
-        <div className="flex items-end gap-2">
+        <div className="flex items-end gap-2 flex-wrap">
           <label className="text-xs font-medium text-gray-500">
             <span className="block mb-1">{t('merchant.statement.dac7Year')}</span>
             <select className="input h-10 py-0" value={dac7Year} onChange={e => setDac7Year(Number(e.target.value))}>
               {dac7Years.map(y => <option key={y} value={y}>{y}</option>)}
             </select>
           </label>
-          <button className="btn-secondary h-10 py-0 px-3 text-sm inline-flex items-center gap-1.5 disabled:opacity-60" disabled={dac7Busy}
+          <button className="btn-secondary h-10 py-0 px-3 text-sm whitespace-nowrap inline-flex items-center gap-1.5 disabled:opacity-60" disabled={dac7Busy}
             onClick={async () => {
               setDac7Busy(true)
               try { await downloadFile('/admin/payouts/dac7', { year: dac7Year, format: 'csv' }, `globipet-dac7-${dac7Year}.csv`) }

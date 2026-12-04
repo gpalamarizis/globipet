@@ -73,8 +73,12 @@ const PROVIDER_SHARED = new Set([
   'help',
   'inbox',
   'language',
+  // Σελίδες εργασίας κτηνιάτρου / γιατρού προσωπικού (από το «Περισσότερα» του παρόχου).
+  'my-appointments',
+  'my-patients',
   'notification-settings',
   'notifications',
+  'passport',
   'privacy',
   'privacy-policy',
   'reset-password',

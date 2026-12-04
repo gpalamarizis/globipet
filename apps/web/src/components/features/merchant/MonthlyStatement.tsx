@@ -49,12 +49,12 @@ export default function MonthlyStatement() {
           <h3 className="font-semibold text-gray-900 dark:text-white flex items-center gap-2"><FileSpreadsheet size={17} />{t('merchant.statement.title')}</h3>
           <p className="text-sm text-gray-500 mt-1">{t('merchant.statement.intro')}</p>
         </div>
-        <div className="flex items-end gap-2">
+        <div className="flex items-end gap-2 flex-wrap">
           <label className="text-xs font-medium text-gray-500">
             <span className="block mb-1">{t('merchant.statement.month')}</span>
             <input type="month" className="input h-10 py-0" value={month} max={thisMonth()} onChange={e => setMonth(e.target.value)} />
           </label>
-          <button className="btn-primary h-10 py-0 px-3 text-sm inline-flex items-center gap-1.5 disabled:opacity-60" disabled={busy || !tot} onClick={download}>
+          <button className="btn-primary h-10 py-0 px-3 text-sm whitespace-nowrap inline-flex items-center gap-1.5 disabled:opacity-60" disabled={busy || !tot} onClick={download}>
             <Download size={15} />{t('merchant.statement.download')}
           </button>
         </div>
