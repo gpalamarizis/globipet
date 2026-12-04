@@ -162,6 +162,36 @@ export async function sendProviderNewOrderEmail(to: string, opts: { providerName
   })
 }
 
+/** Ενημέρωση αποστολής προς τον πελάτη (στάλθηκε / παραδόθηκε) — ανά έμπορο. */
+export async function sendShipmentUpdateEmail(to: string, opts: {
+  customerName: string; orderId: string; sellerName: string; status: 'shipped' | 'delivered'
+  carrier?: string | null; trackingNumber?: string | null; items: { name: string; quantity: number }[]
+}) {
+  const lang = await langOf(to)
+  const id = opts.orderId.slice(0, 8)
+  const shipped = opts.status === 'shipped'
+  const t = pick(lang, {
+    el: { subj: shipped ? `Η παραγγελία #${id} στάλθηκε` : `Η παραγγελία #${id} παραδόθηκε`, h: shipped ? 'Η παραγγελία σου είναι καθ\' οδόν 🚚' : 'Η παραγγελία σου παραδόθηκε 📦', from: 'Από τον πωλητή', carrier: 'Μεταφορική', track: 'Αριθμός αποστολής' },
+    en: { subj: shipped ? `Order #${id} has shipped` : `Order #${id} was delivered`, h: shipped ? 'Your order is on its way 🚚' : 'Your order was delivered 📦', from: 'From the seller', carrier: 'Carrier', track: 'Tracking number' },
+    es: { subj: shipped ? `El pedido #${id} ha sido enviado` : `El pedido #${id} ha sido entregado`, h: shipped ? 'Tu pedido está en camino 🚚' : 'Tu pedido ha sido entregado 📦', from: 'Del vendedor', carrier: 'Transportista', track: 'Número de seguimiento' },
+    fr: { subj: shipped ? `La commande #${id} a été expédiée` : `La commande #${id} a été livrée`, h: shipped ? 'Votre commande est en route 🚚' : 'Votre commande a été livrée 📦', from: 'Du vendeur', carrier: 'Transporteur', track: 'Numéro de suivi' },
+    zh: { subj: shipped ? `订单 #${id} 已发货` : `订单 #${id} 已送达`, h: shipped ? '您的订单正在配送中 🚚' : '您的订单已送达 📦', from: '卖家', carrier: '承运商', track: '运单号' },
+  })
+  const rows = opts.items.map(i => `<li style="color:#374151;font-size:14px;">${esc(i.name)} ×${esc(i.quantity)}</li>`).join('')
+  const ship = shipped && (opts.carrier || opts.trackingNumber)
+    ? `<p style="font-size:14px;color:#374151;margin:12px 0;">${opts.carrier ? `${t.carrier}: <strong>${esc(opts.carrier)}</strong><br/>` : ''}${opts.trackingNumber ? `${t.track}: <strong>${esc(opts.trackingNumber)}</strong>` : ''}</p>`
+    : ''
+  await sendEmail({
+    to, subject: t.subj, lang,
+    html: wrapper(t.h, `
+      <p style="color:#6B7280;font-size:14px;">${pick(lang, T.hi)} ${esc(opts.customerName)},</p>
+      <p style="color:#6B7280;font-size:13px;margin:8px 0;">${t.from}: <strong style="color:#111827;">${esc(opts.sellerName)}</strong></p>
+      <ul style="margin:8px 0 0;padding-left:18px;">${rows}</ul>
+      ${ship}
+    `, lang),
+  })
+}
+
 // ─── Bookings (services) ────────────────────────────────────────────
 
 export async function sendBookingConfirmedEmail(to: string, opts: { customerName: string; providerName: string; date: string; time: string; price: number }) {

@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto'
 import { getRequestLang, translateRecord, translateRecords } from '../lib/i18n.js'
 import { viewerOf, withoutProviderEmail } from '../lib/publicView.js'
 import { effectivePrice } from '../lib/price.js'
+import { activeSellerEmails, publicSellerInfo, SELLER_ROLES } from '../lib/merchant.js'
 
 /**
  * Πεδία προϊόντος που ορίζει ο πάροχος.
@@ -51,6 +52,16 @@ const productsRoutes: FastifyPluginAsync = async (app) => {
     return true
   }
 
+  /** Ο admin αναθέτει προϊόν μόνο σε λογαριασμό πωλητή (όχι στον εαυτό του, όχι σε απλό χρήστη). */
+  async function assertSellerAccount(email: string, reply: any) {
+    const u = email ? await prisma.user.findUnique({ where: { email }, select: { email: true, role: true } }) : null
+    if (!u || !SELLER_ROLES.includes(u.role)) {
+      reply.code(400).send({ message: 'Το προϊόν πρέπει να ανήκει σε λογαριασμό εμπόρου (provider_email)' })
+      return null
+    }
+    return u
+  }
+
   // ─── Public listings ────────────────────────────────────────────────
 
   app.get('/', async (req: any) => {
@@ -65,6 +76,9 @@ const productsRoutes: FastifyPluginAsync = async (app) => {
     const limit = Math.min(Math.max(1, Number(req.query.limit) || 20), isAdmin ? 500 : 100)
     const pageNo = Math.max(1, Number(page) || 1)
     const where: any = {}
+    // Marketplace: στον κατάλογο μόνο προϊόντα εμπόρων που πουλούν ενεργά
+    // (επαληθευμένοι, με στοιχεία εμπόρου και αποδεκτή σύμβαση). Ο admin βλέπει όλα.
+    if (!isAdmin) where.provider_email = { in: [...await activeSellerEmails()] }
     if (q) where.OR = [{ name: { contains: q, mode: 'insensitive' } }, { description: { contains: q, mode: 'insensitive' } }]
     if (category) where.category = category
     if (featured === 'true') where.is_featured = true
@@ -215,12 +229,22 @@ const productsRoutes: FastifyPluginAsync = async (app) => {
   }
 
   // Public detail — placed AFTER /my so the router doesn't match /my as :id
-  app.get('/:id', async (req: any) => {
+  app.get('/:id', async (req: any, reply) => {
     const lang = getRequestLang(req)
     const product = await prisma.product.findUniqueOrThrow({ where: { id: req.params.id } })
+    const viewer = await viewerOf(req)
+    // Προϊόν εμπόρου που δεν πουλά (ακόμη/πλέον): μόνο ο ίδιος και ο admin το βλέπουν.
+    const sellers = await activeSellerEmails()
+    const available = !!product.provider_email && sellers.has(product.provider_email)
+    const privileged = viewer?.role === 'admin' || (!!viewer?.email && viewer.email === product.provider_email)
+    if (!available && !privileged) return reply.code(404).send({ message: 'Το προϊόν δεν βρέθηκε' })
     // Fire and forget: a view counter must never delay or fail the page.
     countView(req, product.id).catch(() => {})
-    return withoutProviderEmail(await translateRecord('product', product, lang) as any, await viewerOf(req))
+    const out: any = withoutProviderEmail(await translateRecord('product', product, lang) as any, viewer)
+    // Ταυτότητα πωλητή (marketplace): ποιος πουλά, ΑΦΜ, έδρα, επικοινωνία.
+    out.seller = await publicSellerInfo(product.provider_email)
+    out.available = available
+    return out
   })
 
   // ─── Create / update / delete ──────────────────────────────────────
@@ -228,8 +252,14 @@ const productsRoutes: FastifyPluginAsync = async (app) => {
   app.post('/', { preHandler: [(app as any).authenticate] }, async (req: any, reply) => {
     if (!assertCanSell(req, reply)) return
     const { email, role } = req.user as any
-    // Admins may override the owner via provider_email in body; others cannot.
-    const provider_email = (role === 'admin' && req.body?.provider_email) || email
+    // Η GlobiPet δεν πουλά δικά της προϊόντα: ο admin δημιουργεί προϊόν μόνο
+    // για λογαριασμό εμπόρου (provider_email υποχρεωτικό, ρόλος πωλητή).
+    let provider_email = email
+    if (role === 'admin') {
+      provider_email = String(req.body?.provider_email || '').trim().toLowerCase()
+      const owner = await assertSellerAccount(provider_email, reply)
+      if (!owner) return
+    }
     // Strip caller-supplied provider_email from body so we own the value.
     const data: any = pickProduct(req.body, role === 'admin')
     return prisma.product.create({ data: { ...data, provider_email } })
@@ -241,8 +271,9 @@ const productsRoutes: FastifyPluginAsync = async (app) => {
     // Never allow re-assigning ownership through PATCH — only admins can.
     const isAdmin = (req.user as any).role === 'admin'
     const body: any = pickProduct(req.body, isAdmin)
-    const provider_email = req.body?.provider_email
-    const data = (isAdmin && provider_email) ? { ...body, provider_email } : body
+    const provider_email = isAdmin && req.body?.provider_email ? String(req.body.provider_email).trim().toLowerCase() : null
+    if (provider_email && !(await assertSellerAccount(provider_email, reply))) return
+    const data = provider_email ? { ...body, provider_email } : body
     return prisma.product.update({ where: { id: product.id }, data })
   })
 

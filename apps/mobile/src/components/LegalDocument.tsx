@@ -16,7 +16,7 @@ import { dateLocale } from '@/lib/dates'
  * Ελληνικά και αγγλικά· οι άλλες γλώσσες πέφτουν στα αγγλικά, όπως στο web
  * (νομικό κείμενο δεν μεταφράζεται μηχανικά).
  */
-export default function LegalDocument({ kind }: { kind: 'terms' | 'privacy' }) {
+export default function LegalDocument({ kind }: { kind: 'terms' | 'privacy' | 'merchant' }) {
   const { t, i18n } = useTranslation()
   const doc = getLegalDoc(kind, i18n.language)
   // LEGAL_UPDATED είναι 'YYYY-MM-DD': τοπική ημερομηνία από τα μέρη της —

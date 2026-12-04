@@ -50,7 +50,10 @@ export default function CartDrawer({ open, onClose }: { open: boolean; onClose: 
   const afterDiscount = quote
     ? Math.round((Number(quote.subtotal) - Number(quote.discount)) * 100) / 100
     : null
-  const freeShipping = afterDiscount != null && afterDiscount > FREE_SHIPPING_OVER
+  // Ανά πωλητή: δωρεάν μόνο αν ο server βγάζει 0 μεταφορικά (κάθε πωλητής πάνω από το όριο).
+  const freeShipping = quote?.shipping
+    ? Number(quote.shipping.boxnow) === 0
+    : afterDiscount != null && afterDiscount > FREE_SHIPPING_OVER
 
   if (!open) return null
 

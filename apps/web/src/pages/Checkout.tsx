@@ -64,8 +64,13 @@ export default function Checkout() {
   const subtotal = quote ? Number(quote.subtotal) : listSubtotal
   const discount = quote ? Number(quote.discount) : 0
   const afterDiscount = Math.round((subtotal - discount) * 100) / 100
-  const free = afterDiscount > FREE_SHIPPING_OVER
-  const shipping = free ? 0 : selected.price
+  // Μεταφορικά ανά πωλητή (κάθε έμπορος στέλνει χωριστά): το άθροισμα ανά
+  // μέθοδο το δίνει ο server στο quote — ίδιος υπολογισμός με την παραγγελία.
+  const sellers: number = Number(quote?.sellers) || 1
+  const shippingFor = (id: string, price: number) =>
+    quote?.shipping && quote.shipping[id] != null ? Number(quote.shipping[id]) : (afterDiscount > FREE_SHIPPING_OVER ? 0 : price)
+  const shipping = shippingFor(selected.id, selected.price)
+  const free = shipping === 0
   const grandTotal = afterDiscount + shipping
 
   // Μία γραμμή ανά καμπάνια, με το άθροισμα της έκπτωσης.
@@ -199,15 +204,16 @@ export default function Checkout() {
                       <p className="font-semibold text-sm text-gray-900 dark:text-white">{'labelKey' in m ? t(m.labelKey) : m.label}</p>
                       <p className="text-xs text-gray-500 mt-0.5">{t(m.subKey)}</p>
                     </div>
-                    <span className={cn('text-sm font-bold', free ? 'text-green-600' : 'text-gray-900 dark:text-white')}>
-                      {free ? t('checkout.free') : money(m.price)}
+                    <span className={cn('text-sm font-bold', shippingFor(m.id, m.price) === 0 ? 'text-green-600' : 'text-gray-900 dark:text-white')}>
+                      {shippingFor(m.id, m.price) === 0 ? t('checkout.free') : money(shippingFor(m.id, m.price))}
                     </span>
                     {shippingMethod === m.id && <Check size={16} className="text-brand-900 shrink-0" />}
                   </label>
                 ))}
               </div>
               <p className={cn('text-xs font-medium mb-4 text-center', free ? 'text-green-600' : 'text-gray-500')}>
-                {t('checkout.free_over', { amount: FREE_SHIPPING_OVER })}
+                {t('merchant.seller.freePerSeller', { amount: FREE_SHIPPING_OVER })}
+                {sellers > 1 && <><br />{t('merchant.shipments.perSeller', { count: sellers })}</>}
               </p>
               <div className="flex gap-3">
                 <button onClick={() => setStep('address')} className="btn-secondary flex-1">{t('checkout.back')}</button>
@@ -232,7 +238,7 @@ export default function Checkout() {
                 <div className="bg-gray-50 dark:bg-gray-800 rounded-xl p-4">
                   <p className="text-xs font-medium text-gray-500 mb-2">{t('checkout.shipping_method')}</p>
                   <p className="text-sm text-gray-900 dark:text-white">
-                    {selected.icon} {'labelKey' in selected ? t(selected.labelKey) : selected.label} · {free ? t('checkout.free') : money(selected.price)}
+                    {selected.icon} {'labelKey' in selected ? t(selected.labelKey) : selected.label} · {free ? t('checkout.free') : money(shipping)}
                   </p>
                 </div>
                 <div className="p-4 bg-blue-50 dark:bg-blue-900/20 rounded-xl">

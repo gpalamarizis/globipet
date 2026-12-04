@@ -16,6 +16,7 @@ import LoadingSpinner from '@/components/ui/LoadingSpinner'
 import ReviewReply from '@/components/provider/ReviewReply'
 import type { Product } from '@/types'
 import { FREE_SHIPPING_OVER, SHIPPING_PRICES } from '@/lib/shipping'
+import SellerInfoBox from '@/components/features/merchant/SellerInfoBox'
 
 export default function ProductDetail() {
   const { id } = useParams()
@@ -276,7 +277,7 @@ export default function ProductDetail() {
             <div className="flex gap-3">
               <button
                 onClick={() => isAuthenticated ? addToCart.mutate() : navigate('/login')}
-                disabled={addToCart.isPending || product.stock === 0}
+                disabled={addToCart.isPending || product.stock === 0 || (product as any).available === false}
                 className="btn-primary flex-1 flex items-center justify-center gap-2 py-3"
               >
                 <ShoppingCart size={18} />
@@ -306,6 +307,14 @@ export default function ProductDetail() {
               </Link>
             )}
           </div>
+
+          {/* Το προϊόν εμπόρου που δεν πουλά (το βλέπει μόνο ο ίδιος/ο admin). */}
+          {(product as any).available === false && (
+            <p className="text-sm text-amber-700 dark:text-amber-400">{t('merchant.seller.unavailable')}</p>
+          )}
+
+          {/* Πωλητής (marketplace) */}
+          <SellerInfoBox seller={(product as any).seller} />
 
           {/* Trust badges */}
           <div className="grid grid-cols-3 gap-3 pt-2">
@@ -445,7 +454,7 @@ export default function ProductDetail() {
               { icon: '🚚', title: t('productInfo.methodsTitle'),
                 desc: SHIPPING_PRICES.map(m => `${t(m.labelKey)}: €${m.price.toFixed(2)}`).join(' · ') },
               { icon: '🎁', title: t('productInfo.freeShipping', { amount: FREE_SHIPPING_OVER }),
-                desc: t('productInfo.freeOverNote', { amount: FREE_SHIPPING_OVER }) },
+                desc: t('merchant.seller.freePerSeller', { amount: FREE_SHIPPING_OVER }) },
               { icon: '🔄', title: t('productInfo.withdrawal14'), desc: t('productInfo.withdrawalText') },
             ].map((s, i) => (
               <div key={i} className="flex gap-4 p-4 bg-gray-50 dark:bg-gray-800 rounded-xl">

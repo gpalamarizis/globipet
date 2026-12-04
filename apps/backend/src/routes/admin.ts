@@ -13,6 +13,7 @@ import { encryptField, decryptField } from '../lib/crypto.js'
 import { sendPushToUser } from '../lib/push.js'
 import { eraseUserAccount, emailHash } from '../lib/cron.js'
 import { StripeCancelError } from '../lib/stripeSubscriptions.js'
+import { invalidateSellersCache } from '../lib/merchant.js'
 
 /** Οι ρόλοι που ορίζει η διαχείριση (ίδιοι με το PATCH /users/:id). */
 const ADMIN_ASSIGNABLE_ROLES = ['user', 'service_provider', 'admin']
@@ -463,6 +464,7 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
     if (is_verified !== undefined) {
       if (typeof is_verified !== "boolean") return reply.code(400).send({ message: 'Μη έγκυρη τιμή' })
       data.is_verified = is_verified
+      invalidateSellersCache()
     }
     if (password) {
       // Κενός κωδικός = καμία αλλαγή (όπως πριν)· νέος κωδικός: τουλάχιστον 8.
@@ -1073,6 +1075,9 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
         where: { provider_email: existing.user_email },
         data: { is_verified: true },
       })
+      // Και ο λογαριασμός: επαληθευμένος πάροχος = μπορεί να πουλά (lib/merchant).
+      await prisma.user.updateMany({ where: { email: existing.user_email }, data: { is_verified: true } })
+      invalidateSellersCache()
       const nLang = await langOfUser(existing.user_email)
       await prisma.notification.create({
         data: {

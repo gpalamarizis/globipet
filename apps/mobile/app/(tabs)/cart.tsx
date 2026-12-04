@@ -66,7 +66,10 @@ export default function CartScreen() {
   const afterDiscount = quote
     ? Math.round((Number(quote.subtotal) - Number(quote.discount)) * 100) / 100
     : null
-  const freeShipping = afterDiscount != null && afterDiscount > FREE_SHIPPING_OVER
+  // Ανά πωλητή: δωρεάν μόνο αν ο server βγάζει 0 μεταφορικά — ίδιο με το web.
+  const freeShipping = quote?.shipping
+    ? Number(quote.shipping.boxnow) === 0
+    : afterDiscount != null && afterDiscount > FREE_SHIPPING_OVER
 
   const setQty = useMutation({
     mutationFn: ({ id, quantity }: { id: string; quantity: number }) =>

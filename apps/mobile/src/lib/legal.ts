@@ -23,8 +23,8 @@
  *   Απαιτείται έλεγχος από νομικό σύμβουλο πριν τεθεί σε ισχύ.
  */
 
-export const LEGAL_VERSION = '1.2'
-export const LEGAL_UPDATED = '2026-10-30'
+export const LEGAL_VERSION = '1.3'
+export const LEGAL_UPDATED = '2026-12-03'
 
 export type LegalSection = { title: string; body: string }
 export type LegalDoc = { title: string; intro: string; sections: LegalSection[] }
@@ -94,6 +94,9 @@ const privacyEl: LegalDoc = {
         'Με τον πάροχο που επιλέγεις: όταν κάνεις κράτηση, λαμβάνει το όνομά σου, το email ' +
         'σου και τα στοιχεία του ραντεβού. Δεν βλέπει τον ιατρικό φάκελο του ζώου σου εκτός ' +
         'αν του τον κοινοποιήσεις ρητά.\n\n' +
+        'Με τον έμπορο από τον οποίο αγοράζεις: λαμβάνει το όνομα, τη διεύθυνση και το ' +
+        'τηλέφωνο αποστολής και τα προϊόντα που αγόρασες από αυτόν — όχι όσα αγόρασες από ' +
+        'άλλους εμπόρους — για να εκτελέσει την παραγγελία.\n\n' +
         'Με άλλους χρήστες: μόνο ό,τι δημοσιεύεις εσύ στην κοινότητα.\n\n' +
         'Με τις αρχές: μόνο εφόσον υπάρχει νόμιμη υποχρέωση.\n\n' +
         'Δεν διαβιβάζουμε δεδομένα για διαφημιστικούς σκοπούς.',
@@ -262,7 +265,8 @@ const termsEl: LegalDoc = {
       body:
         'Το GlobiPet είναι πλατφόρμα διαμεσολάβησης που συνδέει ιδιοκτήτες κατοικιδίων με ' +
         'παρόχους υπηρεσιών — κτηνιατρεία, grooming, εκπαιδευτές, sitters, walkers, ' +
-        'μεταφορείς, φωτογράφους — και διαθέτει κατάστημα προϊόντων.\n\n' +
+        'μεταφορείς, φωτογράφους — και με ανεξάρτητους εμπόρους που πωλούν προϊόντα για ' +
+        'κατοικίδια. Η GlobiPet δεν πωλεί δικά της προϊόντα.\n\n' +
         'Λειτουργεί από την GLOBIPET Ι.Κ.Ε., ΑΦΜ 803419330, ΓΕΜΗ 196535701000.',
     },
     {
@@ -272,8 +276,11 @@ const termsEl: LegalDoc = {
         'όχι από εμάς.\n\n' +
         'Δεν εγγυόμαστε την ποιότητα, την καταλληλότητα ή το αποτέλεσμα των υπηρεσιών που ' +
         'παρέχει τρίτος. Η σύμβαση υπηρεσίας συνάπτεται ανάμεσα σε εσένα και τον πάροχο.\n\n' +
-        'Ελέγχουμε τα βασικά στοιχεία των παρόχων κατά την εγγραφή, αλλά δεν πιστοποιούμε ' +
-        'τα προσόντα τους.',
+        'Το ίδιο ισχύει για τα προϊόντα: τα πωλεί ο έμπορος που αναφέρεται στη σελίδα κάθε ' +
+        'προϊόντος («Πωλείται από», με επωνυμία, ΑΦΜ, έδρα και στοιχεία επικοινωνίας). Η ' +
+        'σύμβαση πώλησης συνάπτεται ανάμεσα σε εσένα και τον έμπορο.\n\n' +
+        'Ελέγχουμε τα βασικά στοιχεία των παρόχων και των εμπόρων κατά την εγγραφή, αλλά δεν ' +
+        'πιστοποιούμε τα προσόντα τους.',
     },
     {
       title: '3. Λογαριασμός',
@@ -301,7 +308,23 @@ const termsEl: LegalDoc = {
         'του λογαριασμού.',
     },
     {
-      title: '5. Πληρωμές',
+      title: '5. Αγορές προϊόντων',
+      body:
+        'Κάθε έμπορος στέλνει τα δικά του προϊόντα χωριστά. Τα μεταφορικά υπολογίζονται ανά ' +
+        'έμπορο και εμφανίζονται πριν την πληρωμή· η δωρεάν αποστολή ισχύει όταν οι αγορές ' +
+        'από τον ίδιο έμπορο ξεπερνούν το όριο που αναγράφεται.\n\n' +
+        'Την πορεία κάθε αποστολής (προετοιμασία, αποστολή με αριθμό, παράδοση) τη βλέπεις στις ' +
+        'παραγγελίες σου.\n\n' +
+        'Υπαναχώρηση: μπορείς να υπαναχωρήσεις από την αγορά εντός 14 ημερών από την παραλαβή, ' +
+        'χωρίς αιτιολογία, ενημερώνοντας τον έμπορο ή εμάς. Το ποσό επιστρέφεται με τον ίδιο ' +
+        'τρόπο πληρωμής το αργότερο εντός 14 ημερών από την ενημέρωση· ο έμπορος μπορεί να ' +
+        'περιμένει να παραλάβει πίσω το προϊόν. Εξαιρούνται όσα εξαιρεί ο νόμος (π.χ. ' +
+        'σφραγισμένα προϊόντα που αποσφραγίστηκαν για λόγους υγιεινής, ευπαθή).\n\n' +
+        'Η νόμιμη εγγύηση και η ευθύνη για ελαττωματικό προϊόν βαρύνουν τον έμπορο. Για ' +
+        'οποιοδήποτε πρόβλημα μπορείς να απευθυνθείς και σε εμάς και θα σε βοηθήσουμε.',
+    },
+    {
+      title: '6. Πληρωμές',
       body:
         'Οι πληρωμές κρατήσεων, παραγγελιών, τηλεϊατρικής και εκδηλώσεων διεκπεραιώνονται από ' +
         'τη Viva Payments και οι πληρωμές συνδρομών από τη Stripe. Δεν αποθηκεύουμε στοιχεία ' +
@@ -310,12 +333,14 @@ const termsEl: LegalDoc = {
         'από τις συνδρομές σου. Η ακύρωση ισχύει αμέσως και δεν γίνεται νέα χρέωση· η ' +
         'παράδοση του μήνα που έχει ήδη πληρωθεί αποστέλλεται κανονικά.\n\n' +
         'Οι τιμές εμφανίζονται με ΦΠΑ όπου απαιτείται.\n\n' +
-        'Ενδέχεται να παρακρατείται προμήθεια πλατφόρμας από το ποσό που αποδίδεται στον ' +
-        'πάροχο. Το ποσοστό γνωστοποιείται στον πάροχο κατά την εγγραφή του.',
+        'Τις πληρωμές για κρατήσεις και αγορές τις εισπράττουμε για λογαριασμό του παρόχου ή ' +
+        'του εμπόρου και του τις αποδίδουμε, αφού παρακρατήσουμε την προμήθεια της ' +
+        'πλατφόρμας. Η προμήθεια δεν επιβαρύνει εσένα — η τιμή που βλέπεις είναι η τελική.',
     },
     {
-      title: '6. Υποχρεώσεις παρόχων',
+      title: '7. Υποχρεώσεις παρόχων',
       body:
+        'Οι έμποροι δεσμεύονται επιπλέον από τη Σύμβαση Εμπόρου (globipet.com/merchant-agreement).\n\n' +
         'Ο πάροχος οφείλει να διαθέτει τις άδειες και τα προσόντα που απαιτεί ο νόμος για ' +
         'τη δραστηριότητά του.\n\n' +
         'Οφείλει να δηλώνει με ακρίβεια τις υπηρεσίες, τις τιμές και τη διαθεσιμότητά του.\n\n' +
@@ -324,7 +349,7 @@ const termsEl: LegalDoc = {
         'Ευθύνεται αποκλειστικά για την υπηρεσία που παρέχει.',
     },
     {
-      title: '7. Περιεχόμενο χρηστών',
+      title: '8. Περιεχόμενο χρηστών',
       body:
         'Ό,τι δημοσιεύεις παραμένει δικό σου. Μας παραχωρείς άδεια να το εμφανίζουμε στην ' +
         'πλατφόρμα.\n\n' +
@@ -341,7 +366,7 @@ const termsEl: LegalDoc = {
         'και αναστέλλουμε ή διακόπτουμε τον λογαριασμό όποιου το δημοσίευσε.',
     },
     {
-      title: '8. Υπηρεσίες τεχνητής νοημοσύνης',
+      title: '9. Υπηρεσίες τεχνητής νοημοσύνης',
       body:
         'Οι λειτουργίες AI είναι ενημερωτικές και υποστηρικτικές.\n\n' +
         'ΔΕΝ αποτελούν κτηνιατρική διάγνωση και δεν υποκαθιστούν την εξέταση από ' +
@@ -351,21 +376,21 @@ const termsEl: LegalDoc = {
         'αποτέλεσμα AI.',
     },
     {
-      title: '9. Ιατρικός φάκελος',
+      title: '10. Ιατρικός φάκελος',
       body:
         'Ο φάκελος είναι εργαλείο οργάνωσης, όχι επίσημο ιατρικό αρχείο.\n\n' +
         'Εσύ είσαι υπεύθυνος για την ακρίβεια όσων καταχωρείς.\n\n' +
         'Σου συνιστούμε να διατηρείς και δικά σου αντίγραφα των σημαντικών εγγράφων.',
     },
     {
-      title: '10. Απαγορευμένες χρήσεις',
+      title: '11. Απαγορευμένες χρήσεις',
       body:
         'Απαγορεύεται η χρήση της πλατφόρμας για παράνομο σκοπό, η προσπάθεια παράκαμψης ' +
         'των μέτρων ασφαλείας, η αυτοματοποιημένη συλλογή δεδομένων, η πλαστοπροσωπία, ' +
         'και η δημιουργία ψευδών κρατήσεων ή αξιολογήσεων.',
     },
     {
-      title: '11. Διακοπή λογαριασμού',
+      title: '12. Διακοπή λογαριασμού',
       body:
         'Μπορείς να διαγράψεις τον λογαριασμό σου οποτεδήποτε από τις ρυθμίσεις.\n\n' +
         'Μπορούμε να αναστείλουμε ή να τερματίσουμε λογαριασμό που παραβιάζει τους όρους, ' +
@@ -373,7 +398,7 @@ const termsEl: LegalDoc = {
         'Εκκρεμείς υποχρεώσεις παραμένουν και μετά τη διακοπή.',
     },
     {
-      title: '12. Ευθύνη',
+      title: '13. Ευθύνη',
       body:
         'Η πλατφόρμα παρέχεται όπως είναι. Καταβάλλουμε κάθε εύλογη προσπάθεια για τη ' +
         'διαθεσιμότητα και την ασφάλειά της, χωρίς να εγγυόμαστε αδιάλειπτη λειτουργία.\n\n' +
@@ -382,13 +407,13 @@ const termsEl: LegalDoc = {
         'αναγκαστικού δικαίου διάταξη περί προστασίας καταναλωτή.',
     },
     {
-      title: '13. Αλλαγές στους όρους',
+      title: '14. Αλλαγές στους όρους',
       body:
         'Θα σε ενημερώνουμε για ουσιώδεις αλλαγές πριν τεθούν σε ισχύ.\n\n' +
         'Η συνέχιση της χρήσης μετά την ενημέρωση σημαίνει αποδοχή.',
     },
     {
-      title: '14. Εφαρμοστέο δίκαιο',
+      title: '15. Εφαρμοστέο δίκαιο',
       body:
         'Εφαρμόζεται το ελληνικό δίκαιο.\n\n' +
         'Αρμόδια είναι τα δικαστήρια Αθηνών, με την επιφύλαξη των δικαιωμάτων που έχεις ' +
@@ -397,7 +422,7 @@ const termsEl: LegalDoc = {
         'επίλυσης διαφορών της Ευρωπαϊκής Επιτροπής.',
     },
     {
-      title: '15. Επικοινωνία',
+      title: '16. Επικοινωνία',
       body:
         'GLOBIPET Ι.Κ.Ε. · ΑΦΜ 803419330 · ΓΕΜΗ 196535701000\n\n' +
         'legal@globipet.com',
@@ -465,6 +490,9 @@ const privacyEn: LegalDoc = {
       body:
         'The provider you choose: when you book, they receive your name, email and booking ' +
         'details. They do not see your pet’s medical record unless you share it explicitly.\n\n' +
+        'The merchant you buy from: receives your delivery name, address and phone and the ' +
+        'products you bought from them — not what you bought from other merchants — to fulfil ' +
+        'the order.\n\n' +
         'Other users: only what you publish in the community.\n\n' +
         'Authorities: only where legally required.\n\n' +
         'We do not share data for advertising.',
@@ -626,7 +654,8 @@ const termsEn: LegalDoc = {
       body:
         'GlobiPet is a marketplace connecting pet owners with service providers — veterinary ' +
         'clinics, groomers, trainers, sitters, walkers, transport and photographers — and ' +
-        'offers a product store.\n\n' +
+        'with independent merchants selling pet products. GlobiPet does not sell products of ' +
+        'its own.\n\n' +
         'It is operated by GLOBIPET P.C., VAT 803419330, GEMI 196535701000.',
     },
     {
@@ -636,7 +665,11 @@ const termsEn: LegalDoc = {
         'by us.\n\n' +
         'We do not guarantee the quality, suitability or outcome of a third party’s service. ' +
         'The service contract is between you and the provider.\n\n' +
-        'We verify basic provider details at sign-up but do not certify their qualifications.',
+        'The same applies to products: they are sold by the merchant named on each product ' +
+        'page ("Sold by", with legal name, VAT number, address and contact details). The ' +
+        'sales contract is between you and the merchant.\n\n' +
+        'We verify basic provider and merchant details at sign-up but do not certify their ' +
+        'qualifications.',
     },
     {
       title: '3. Your account',
@@ -663,7 +696,23 @@ const termsEn: LegalDoc = {
         'Repeated no-shows may lead to account restrictions.',
     },
     {
-      title: '5. Payments',
+      title: '5. Buying products',
+      body:
+        'Each merchant ships its own products separately. Shipping is calculated per ' +
+        'merchant and shown before payment; free shipping applies when your purchases from ' +
+        'the same merchant exceed the stated threshold.\n\n' +
+        'You can follow each shipment (preparing, shipped with tracking number, delivered) in ' +
+        'your orders.\n\n' +
+        'Right of withdrawal: you may withdraw from a purchase within 14 days of receipt ' +
+        'without giving a reason, by informing the merchant or us. The amount is refunded to ' +
+        'the same payment method at the latest within 14 days of your notice; the merchant may ' +
+        'wait until the product is returned. Items excluded by law (e.g. sealed goods unsealed ' +
+        'for hygiene reasons, perishables) are excepted.\n\n' +
+        'The legal guarantee and liability for defective products lie with the merchant. You ' +
+        'can always contact us too and we will help.',
+    },
+    {
+      title: '6. Payments',
       body:
         'Payments for bookings, orders, telehealth and events are processed by Viva Payments, ' +
         'and subscription payments by Stripe. We do not store card details.\n\n' +
@@ -671,12 +720,14 @@ const termsEn: LegalDoc = {
         'from your subscriptions. Cancellation takes effect immediately and no further charge ' +
         'is made; the delivery for a month already paid is shipped as normal.\n\n' +
         'Prices include VAT where applicable.\n\n' +
-        'A platform commission may be withheld from the amount paid to the provider. The ' +
-        'rate is disclosed to providers at registration.',
+        'We collect payments for bookings and purchases on behalf of the provider or merchant ' +
+        'and pay them out after deducting the platform commission. The commission is not ' +
+        'charged to you — the price you see is final.',
     },
     {
-      title: '6. Provider obligations',
+      title: '7. Provider obligations',
       body:
+        'Merchants are additionally bound by the Merchant Agreement (globipet.com/merchant-agreement).\n\n' +
         'Providers must hold the licences and qualifications their activity requires by law.\n\n' +
         'They must accurately state their services, prices and availability.\n\n' +
         'They are responsible for the staff details they enter, including specialties and ' +
@@ -684,7 +735,7 @@ const termsEn: LegalDoc = {
         'They are solely liable for the service they deliver.',
     },
     {
-      title: '7. User content',
+      title: '8. User content',
       body:
         'What you post remains yours. You grant us a licence to display it on the platform.\n\n' +
         'Content that is unlawful, offensive, misleading or infringes third-party rights is ' +
@@ -700,7 +751,7 @@ const termsEn: LegalDoc = {
         'and suspend or terminate the account of whoever posted it.',
     },
     {
-      title: '8. AI services',
+      title: '9. AI services',
       body:
         'AI features are informational and supportive.\n\n' +
         'They are NOT a veterinary diagnosis and do not replace examination by a vet.\n\n' +
@@ -708,21 +759,21 @@ const termsEn: LegalDoc = {
         'We are not liable for decisions taken solely on an AI result.',
     },
     {
-      title: '9. Medical records',
+      title: '10. Medical records',
       body:
         'The record is an organisational tool, not an official medical file.\n\n' +
         'You are responsible for the accuracy of what you enter.\n\n' +
         'We recommend keeping your own copies of important documents.',
     },
     {
-      title: '10. Prohibited use',
+      title: '11. Prohibited use',
       body:
         'You may not use the platform for unlawful purposes, attempt to bypass security ' +
         'measures, scrape data automatically, impersonate others, or create false bookings ' +
         'or reviews.',
     },
     {
-      title: '11. Termination',
+      title: '12. Termination',
       body:
         'You may delete your account at any time from settings.\n\n' +
         'We may suspend or terminate an account that breaches these terms, with prior notice ' +
@@ -730,7 +781,7 @@ const termsEn: LegalDoc = {
         'Outstanding obligations survive termination.',
     },
     {
-      title: '12. Liability',
+      title: '13. Liability',
       body:
         'The platform is provided as is. We make reasonable efforts to keep it available and ' +
         'secure, without guaranteeing uninterrupted operation.\n\n' +
@@ -739,13 +790,13 @@ const termsEn: LegalDoc = {
         'protection law.',
     },
     {
-      title: '13. Changes to these terms',
+      title: '14. Changes to these terms',
       body:
         'We will notify you of material changes before they take effect.\n\n' +
         'Continued use after notice means acceptance.',
     },
     {
-      title: '14. Governing law',
+      title: '15. Governing law',
       body:
         'Greek law applies.\n\n' +
         'The courts of Athens have jurisdiction, without prejudice to your right as a ' +
@@ -754,7 +805,7 @@ const termsEn: LegalDoc = {
         'resolution platform.',
     },
     {
-      title: '15. Contact',
+      title: '16. Contact',
       body:
         'GLOBIPET P.C. · VAT 803419330 · GEMI 196535701000\n\n' +
         'legal@globipet.com',
@@ -763,17 +814,293 @@ const termsEn: LegalDoc = {
 }
 
 // ═══════════════════════════════════════════════════════════════════════
+//  ΣΥΜΒΑΣΗ ΕΜΠΟΡΟΥ — ΠΡΟΣΧΕΔΙΟ (έκδοση 2026-12, lib/merchant.ts στο backend)
+//  ΔΕΝ ΣΥΝΙΣΤΑ ΝΟΜΙΚΗ ΣΥΜΒΟΥΛΗ — απαιτεί έλεγχο από νομικό πριν την ένταξη εμπόρων.
+//  Αλλαγή ουσίας → νέα MERCHANT_AGREEMENT_VERSION (οι έμποροι αποδέχονται ξανά).
+// ═══════════════════════════════════════════════════════════════════════
+const merchantEl: LegalDoc = {
+  title: 'Σύμβαση Εμπόρου',
+  intro:
+    'Η σύμβαση αυτή ρυθμίζει τη συνεργασία της GLOBIPET Ι.Κ.Ε. με κάθε επιχείρηση που πωλεί ' +
+    'προϊόντα μέσω του GlobiPet («Έμπορος»). Την αποδέχεσαι από τα «Στοιχεία εμπόρου» του ' +
+    'λογαριασμού σου, πριν τα προϊόντα σου εμφανιστούν στους πελάτες.',
+  sections: [
+    {
+      title: '1. Αντικείμενο',
+      body:
+        'Το GlobiPet είναι πλατφόρμα διαμεσολάβησης. Ο Έμπορος καταχωρεί και πωλεί τα δικά του ' +
+        'προϊόντα στους χρήστες· η GlobiPet παρέχει την πλατφόρμα, την προβολή, την είσπραξη ' +
+        'των πληρωμών και την απόδοσή τους στον Έμπορο.\n\n' +
+        'Η σύμβαση πώλησης συνάπτεται απευθείας μεταξύ Εμπόρου και πελάτη. Η GlobiPet δεν είναι ' +
+        'πωλητής και δεν αποκτά κυριότητα στα προϊόντα.',
+    },
+    {
+      title: '2. Στοιχεία και επαλήθευση',
+      body:
+        'Ο Έμπορος δηλώνει ακριβή και επίκαιρα στοιχεία: επωνυμία, ΑΦΜ, ΔΟΥ, αριθμό ΓΕΜΗ, έδρα, ' +
+        'νόμιμο εκπρόσωπο, στοιχεία εξυπηρέτησης πελατών και IBAN, και τα ενημερώνει σε κάθε ' +
+        'αλλαγή.\n\n' +
+        'Η επωνυμία, ο ΑΦΜ, η έδρα και τα στοιχεία επικοινωνίας εμφανίζονται στους πελάτες στη ' +
+        'σελίδα κάθε προϊόντος. Ο IBAN δεν εμφανίζεται ποτέ.\n\n' +
+        'Η GlobiPet επαληθεύει τα στοιχεία πριν την ενεργοποίηση και μπορεί να ζητήσει ' +
+        'δικαιολογητικά. Τα στοιχεία των πωλητών και τα έσοδά τους μέσω της πλατφόρμας ' +
+        'δηλώνονται στην ΑΑΔΕ όπως ορίζει η νομοθεσία για τις ψηφιακές πλατφόρμες (DAC7).',
+    },
+    {
+      title: '3. Προϊόντα και καταχωρίσεις',
+      body:
+        'Ο Έμπορος πωλεί μόνο προϊόντα που επιτρέπεται νόμιμα να πωλεί και διαθέτει τις άδειες ' +
+        'που απαιτούνται (π.χ. για κτηνιατρικά φάρμακα ή ζωοτροφές).\n\n' +
+        'Οι περιγραφές, οι φωτογραφίες, οι τιμές (με ΦΠΑ) και το απόθεμα πρέπει να είναι ακριβή. ' +
+        'Η τιμή έκπτωσης αναγράφεται με τη χαμηλότερη τιμή των προηγούμενων 30 ημερών, όπως ορίζει ' +
+        'ο νόμος.\n\n' +
+        'Απαγορεύονται παραποιημένα, επικίνδυνα, ανακληθέντα ή παράνομα προϊόντα, καθώς και ζώα. ' +
+        'Η GlobiPet μπορεί να αφαιρέσει καταχώριση που παραβιάζει τη σύμβαση ή τον νόμο, ' +
+        'ενημερώνοντας τον Έμπορο για τον λόγο.',
+    },
+    {
+      title: '4. Παραγγελίες και αποστολή',
+      body:
+        'Ο Έμπορος λαμβάνει κάθε πληρωμένη παραγγελία στην καρτέλα «Παραγγελίες», με τη διεύθυνση ' +
+        'και το τηλέφωνο του πελάτη, και την αποστέλλει το αργότερο εντός 2 εργάσιμων ημερών.\n\n' +
+        'Με την αποστολή δηλώνει τη μεταφορική και τον αριθμό αποστολής, και σημειώνει την ' +
+        'παράδοση όταν ολοκληρωθεί. Ο πελάτης ενημερώνεται αυτόματα.\n\n' +
+        'Τα μεταφορικά που πληρώνει ο πελάτης αποδίδονται ολόκληρα στον Έμπορο, ο οποίος ' +
+        'επιβαρύνεται με το κόστος αποστολής. Όταν η αποστολή είναι δωρεάν για τον πελάτη, το ' +
+        'κόστος βαρύνει τον Έμπορο.\n\n' +
+        'Αν ένα προϊόν δεν είναι διαθέσιμο, ο Έμπορος ενημερώνει αμέσως τη GlobiPet ώστε να ' +
+        'επιστραφεί το ποσό στον πελάτη.',
+    },
+    {
+      title: '5. Υπαναχώρηση, επιστροφές και εγγύηση',
+      body:
+        'Ο Έμπορος σέβεται το δικαίωμα υπαναχώρησης του καταναλωτή (14 ημέρες από την παραλαβή) ' +
+        'και δέχεται τις επιστροφές σύμφωνα με τον νόμο. Τα έξοδα επιστροφής βαρύνουν τον πελάτη, ' +
+        'εκτός αν το προϊόν ήταν ελαττωματικό ή λάθος.\n\n' +
+        'Ο Έμπορος ευθύνεται για τη νόμιμη εγγύηση, τα ελαττώματα και την ασφάλεια των προϊόντων.\n\n' +
+        'Η επιστροφή χρημάτων στον πελάτη γίνεται από τη GlobiPet και συμψηφίζεται με τα ποσά που ' +
+        'οφείλονται στον Έμπορο.',
+    },
+    {
+      title: '6. Παραστατικά',
+      body:
+        'Ο Έμπορος εκδίδει στον πελάτη το νόμιμο παραστατικό πώλησης (απόδειξη ή τιμολόγιο) για τα ' +
+        'προϊόντα και τα μεταφορικά, και το διαβιβάζει στο myDATA.\n\n' +
+        'Η GlobiPet εκδίδει στον Έμπορο τιμολόγιο παροχής υπηρεσιών για την προμήθειά της.',
+    },
+    {
+      title: '7. Προμήθεια',
+      body:
+        'Η GlobiPet παρακρατεί προμήθεια ανά κατηγορία προϊόντος, όπως εμφανίζεται στον Έμπορο ' +
+        'πριν την αποδοχή της σύμβασης και στις λεπτομέρειες κάθε παραγγελίας. Υπολογίζεται επί ' +
+        'της τελικής τιμής πώλησης (μετά από εκπτώσεις) και όχι επί των μεταφορικών.\n\n' +
+        'Αλλαγή στα ποσοστά γνωστοποιείται στον Έμπορο τουλάχιστον 15 ημέρες πριν ισχύσει. Ο ' +
+        'Έμπορος μπορεί να καταγγείλει τη σύμβαση πριν από την αλλαγή.',
+    },
+    {
+      title: '8. Είσπραξη και απόδοση ποσών',
+      body:
+        'Η GlobiPet εισπράττει τις πληρωμές των πελατών για λογαριασμό του Εμπόρου μέσω του ' +
+        'παρόχου πληρωμών της.\n\n' +
+        'Το ποσό κάθε αποστολής (αξία προϊόντων μείον προμήθεια, συν τα μεταφορικά) αποδίδεται ' +
+        '14 ημέρες μετά την παράδοση, δηλαδή μετά τη λήξη της περιόδου υπαναχώρησης, με ' +
+        'τραπεζική μεταφορά στον IBAN του Εμπόρου. Αν δεν σημειωθεί παράδοση, θεωρείται ότι ' +
+        'έγινε 7 ημέρες μετά την αποστολή.\n\n' +
+        'Ο Έμπορος βλέπει ανά πάσα στιγμή τα ποσά σε αναμονή, τα ποσά προς απόδοση και το ' +
+        'ιστορικό των αποδόσεων στην καρτέλα «Αποδόσεις».',
+    },
+    {
+      title: '9. Κατάταξη στην πλατφόρμα',
+      body:
+        'Η σειρά εμφάνισης των προϊόντων εξαρτάται από την επιλογή του πελάτη (προτεινόμενα, ' +
+        'βαθμολογία, νεότερα, τιμή) και από τις αξιολογήσεις. Προβολή έναντι αμοιβής ' +
+        'επισημαίνεται ως τέτοια.',
+    },
+    {
+      title: '10. Αναστολή και λύση',
+      body:
+        'Η GlobiPet μπορεί να αναστείλει ή να περιορίσει τις πωλήσεις του Εμπόρου μόνο για ' +
+        'σοβαρό λόγο (π.χ. παράβαση της σύμβασης ή του νόμου, επανειλημμένα παράπονα πελατών), ' +
+        'γνωστοποιώντας γραπτώς τον λόγο.\n\n' +
+        'Κάθε μέρος μπορεί να λύσει τη σύμβαση με προειδοποίηση 30 ημερών. Οι εκκρεμείς ' +
+        'παραγγελίες ολοκληρώνονται και τα οφειλόμενα ποσά αποδίδονται κανονικά.',
+    },
+    {
+      title: '11. Παράπονα',
+      body:
+        'Ο Έμπορος μπορεί να υποβάλει παράπονο για οποιοδήποτε θέμα της συνεργασίας στο ' +
+        'merchants@globipet.com. Απαντάμε εντός 10 εργάσιμων ημερών, με αιτιολόγηση.',
+    },
+    {
+      title: '12. Προσωπικά δεδομένα',
+      body:
+        'Ο Έμπορος χρησιμοποιεί τα στοιχεία του πελάτη (όνομα, διεύθυνση, τηλέφωνο) μόνο για την ' +
+        'εκτέλεση της παραγγελίας και την εξυπηρέτησή του, και όχι για διαφήμιση χωρίς ' +
+        'συγκατάθεση. Τα προστατεύει με κατάλληλα μέτρα και τα διαγράφει όταν δεν χρειάζονται.',
+    },
+    {
+      title: '13. Ευθύνη',
+      body:
+        'Ο Έμπορος ευθύνεται για τα προϊόντα του και αποζημιώνει τη GlobiPet για αξιώσεις τρίτων ' +
+        'που οφείλονται σε δική του παράβαση. Η GlobiPet ευθύνεται για τη σωστή λειτουργία της ' +
+        'πλατφόρμας και την απόδοση των ποσών που εισέπραξε.',
+    },
+    {
+      title: '14. Εφαρμοστέο δίκαιο',
+      body:
+        'Εφαρμόζεται το ελληνικό δίκαιο. Αρμόδια είναι τα δικαστήρια Αθηνών.\n\n' +
+        'GLOBIPET Ι.Κ.Ε. · ΑΦΜ 803419330 · ΓΕΜΗ 196535701000 · merchants@globipet.com',
+    },
+  ],
+}
+
+const merchantEn: LegalDoc = {
+  title: 'Merchant Agreement',
+  intro:
+    'This agreement governs the cooperation between GLOBIPET P.C. and each business selling ' +
+    'products through GlobiPet (the "Merchant"). You accept it from "Merchant details" in your ' +
+    'account, before your products are shown to customers.',
+  sections: [
+    {
+      title: '1. Subject',
+      body:
+        'GlobiPet is an intermediary platform. The Merchant lists and sells its own products to ' +
+        'users; GlobiPet provides the platform, visibility, payment collection and payout to the ' +
+        'Merchant.\n\n' +
+        'The sales contract is concluded directly between the Merchant and the customer. GlobiPet ' +
+        'is not the seller and does not acquire ownership of the products.',
+    },
+    {
+      title: '2. Details and verification',
+      body:
+        'The Merchant provides accurate and current details: legal name, VAT number, tax office, ' +
+        'GEMI number, registered address, legal representative, customer service contacts and ' +
+        'IBAN, and updates them whenever they change.\n\n' +
+        'The legal name, VAT number, address and contact details are shown to customers on each ' +
+        'product page. The IBAN is never shown.\n\n' +
+        'GlobiPet verifies the details before activation and may request supporting documents. ' +
+        'Seller details and their income through the platform are reported to the Greek tax ' +
+        'authority as required by the rules on digital platforms (DAC7).',
+    },
+    {
+      title: '3. Products and listings',
+      body:
+        'The Merchant sells only products it may lawfully sell and holds any required licences ' +
+        '(e.g. for veterinary medicines or feed).\n\n' +
+        'Descriptions, photos, prices (incl. VAT) and stock must be accurate. A sale price is ' +
+        'shown with the lowest price of the previous 30 days, as required by law.\n\n' +
+        'Counterfeit, dangerous, recalled or illegal products, and live animals, are prohibited. ' +
+        'GlobiPet may remove a listing that breaches this agreement or the law, informing the ' +
+        'Merchant of the reason.',
+    },
+    {
+      title: '4. Orders and shipping',
+      body:
+        'The Merchant receives every paid order in the "Orders" tab, with the customer’s address ' +
+        'and phone, and ships it within 2 working days at the latest.\n\n' +
+        'On shipping it enters the carrier and tracking number, and marks delivery once ' +
+        'completed. The customer is notified automatically.\n\n' +
+        'Shipping fees paid by the customer are paid out in full to the Merchant, who bears the ' +
+        'cost of shipping. When shipping is free for the customer, the cost is borne by the ' +
+        'Merchant.\n\n' +
+        'If a product is unavailable, the Merchant informs GlobiPet immediately so the customer ' +
+        'can be refunded.',
+    },
+    {
+      title: '5. Withdrawal, returns and guarantee',
+      body:
+        'The Merchant respects the consumer’s right of withdrawal (14 days from receipt) and ' +
+        'accepts returns as required by law. Return costs are borne by the customer unless the ' +
+        'product was defective or wrong.\n\n' +
+        'The Merchant is liable for the legal guarantee, defects and product safety.\n\n' +
+        'Refunds to customers are made by GlobiPet and set off against amounts owed to the ' +
+        'Merchant.',
+    },
+    {
+      title: '6. Invoicing',
+      body:
+        'The Merchant issues the customer the legal sales document (receipt or invoice) for the ' +
+        'products and shipping, and transmits it to myDATA.\n\n' +
+        'GlobiPet issues the Merchant an invoice for its commission.',
+    },
+    {
+      title: '7. Commission',
+      body:
+        'GlobiPet withholds a commission per product category, as shown to the Merchant before ' +
+        'accepting this agreement and in the details of every order. It is calculated on the ' +
+        'final sale price (after discounts) and not on shipping.\n\n' +
+        'Changes to the rates are notified to the Merchant at least 15 days before they apply. ' +
+        'The Merchant may terminate the agreement before the change.',
+    },
+    {
+      title: '8. Collection and payout',
+      body:
+        'GlobiPet collects customer payments on behalf of the Merchant through its payment ' +
+        'provider.\n\n' +
+        'The amount of each shipment (product value minus commission, plus shipping) is paid ' +
+        'out 14 days after delivery — after the withdrawal period — by bank transfer to the ' +
+        'Merchant’s IBAN. If delivery is not marked, it is deemed to have occurred 7 days after ' +
+        'shipping.\n\n' +
+        'The Merchant can see pending amounts, amounts ready for payout and payout history at ' +
+        'any time in the "Payouts" tab.',
+    },
+    {
+      title: '9. Ranking',
+      body:
+        'The order in which products are shown depends on the customer’s choice (featured, ' +
+        'rating, newest, price) and on reviews. Paid promotion is labelled as such.',
+    },
+    {
+      title: '10. Suspension and termination',
+      body:
+        'GlobiPet may suspend or restrict the Merchant’s sales only for a serious reason (e.g. ' +
+        'breach of this agreement or the law, repeated customer complaints), stating the reason ' +
+        'in writing.\n\n' +
+        'Either party may terminate the agreement with 30 days’ notice. Pending orders are ' +
+        'completed and amounts owed are paid out as normal.',
+    },
+    {
+      title: '11. Complaints',
+      body:
+        'The Merchant may raise a complaint on any aspect of the cooperation at ' +
+        'merchants@globipet.com. We reply within 10 working days, with reasons.',
+    },
+    {
+      title: '12. Personal data',
+      body:
+        'The Merchant uses customer details (name, address, phone) only to fulfil the order and ' +
+        'serve the customer, and not for marketing without consent. It protects them with ' +
+        'appropriate measures and deletes them when no longer needed.',
+    },
+    {
+      title: '13. Liability',
+      body:
+        'The Merchant is liable for its products and indemnifies GlobiPet against third-party ' +
+        'claims caused by its own breach. GlobiPet is liable for the proper operation of the ' +
+        'platform and the payout of amounts it collected.',
+    },
+    {
+      title: '14. Governing law',
+      body:
+        'Greek law applies. The courts of Athens have jurisdiction.\n\n' +
+        'GLOBIPET P.C. · VAT 803419330 · GEMI 196535701000 · merchants@globipet.com',
+    },
+  ],
+}
+
+
+// ═══════════════════════════════════════════════════════════════════════
 
 const DOCS = {
-  el: { privacy: privacyEl, terms: termsEl },
-  en: { privacy: privacyEn, terms: termsEn },
+  el: { privacy: privacyEl, terms: termsEl, merchant: merchantEl },
+  en: { privacy: privacyEn, terms: termsEn, merchant: merchantEn },
 }
 
 /**
  * Επιστρέφει το νομικό κείμενο στη γλώσσα του χρήστη.
  * Γλώσσες χωρίς επίσημη μετάφραση πέφτουν στα αγγλικά — ποτέ σε κενό.
  */
-export function getLegalDoc(kind: 'privacy' | 'terms', lang?: string): LegalDoc {
+export function getLegalDoc(kind: 'privacy' | 'terms' | 'merchant', lang?: string): LegalDoc {
   const code = (lang || 'el').slice(0, 2).toLowerCase()
   const set = (DOCS as any)[code] || DOCS.en
   return set[kind]

@@ -1,6 +1,6 @@
 import { Outlet, Link, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { LayoutDashboard, BookOpen, Building2, Package, Layers, Percent, Mail, Brain, ScrollText, ShieldCheck, BadgeCheck, Languages, Home, RotateCcw, UserX, Award, Crown, Inbox, Radar, HeartHandshake } from 'lucide-react'
+import { LayoutDashboard, BookOpen, Building2, Package, Layers, Percent, Mail, Brain, ScrollText, ShieldCheck, BadgeCheck, Languages, Home, RotateCcw, UserX, Award, Crown, Inbox, Radar, HeartHandshake, Wallet } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import LanguageSelector from '@/components/ui/LanguageSelector'
 
@@ -25,6 +25,8 @@ const tabs = [
   // εδώ και χρειάζονται σημείο εισόδου στο μενού.
   { path: '/admin/verifications', labelKey: 'adminLayout.verifications', icon: BadgeCheck },
   { path: '/admin/refunds',       labelKey: 'adminLayout.refunds',       icon: RotateCcw },
+  // Marketplace — αποδόσεις σε εμπόρους/παρόχους.
+  { path: '/admin/payouts',       labelKey: 'merchant.admin.title',      icon: Wallet },
   { path: '/admin/deletion-requests', labelKey: 'adminLayout.deletionRequests', icon: UserX },
   // Ε20 — σάρωση παρόχων (Google Places) για πρόσκληση στο GlobiPet.
   { path: '/admin/provider-scan', labelKey: 'adminScan.menu', icon: Radar },

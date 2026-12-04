@@ -128,6 +128,29 @@ export default function MyOrders() {
                     )}
                   </div>
                 )}
+                {/* Marketplace: μία αποστολή ανά πωλητή, με κατάσταση και αριθμό αποστολής. */}
+                {Array.isArray(order.shipments) && order.shipments.length > 0 && (
+                  <div className="mt-3 pt-3 border-t border-gray-100 dark:border-gray-800 space-y-1.5">
+                    {order.shipments.length > 1 && (
+                      <p className="text-xs text-gray-500">{t('merchant.shipments.perSeller', { count: order.shipments.length })}</p>
+                    )}
+                    {order.shipments.map((sh: any) => {
+                      const st = sh.status === 'pending' ? 'processing' : sh.status
+                      return (
+                        <div key={sh.id} className="flex items-center gap-2 text-xs">
+                          <Truck size={13} className="text-gray-400 shrink-0" />
+                          <span className="flex-1 min-w-0 truncate text-gray-700 dark:text-gray-300">
+                            {sh.seller_name ? t('merchant.shipments.from', { seller: sh.seller_name }) : t('merchant.shipments.title')}
+                            {sh.tracking_number ? ` · ${sh.carrier ? `${sh.carrier} ` : ''}${sh.tracking_number}` : ''}
+                          </span>
+                          <span className={cn('px-2 py-0.5 rounded-full font-medium shrink-0', statusColors[st] || 'bg-gray-100 text-gray-700')}>
+                            {t(`merchant.orders.st_${st}`)}
+                          </span>
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
                 {!!order.tracking_number && (
                   <p className="mt-3 flex items-center gap-2 text-xs font-medium text-blue-700 bg-blue-50 dark:bg-blue-900/20 rounded-lg px-3 py-2">
                     <Truck size={13} /> {t('orders.tracking', { code: order.tracking_number })}

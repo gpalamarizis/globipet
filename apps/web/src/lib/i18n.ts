@@ -3,6 +3,7 @@ import { initReactI18next } from 'react-i18next'
 import LanguageDetector from 'i18next-browser-languagedetector'
 import { detectAndApplyGeoLanguage } from './geoLocale'
 import { adoptionI18n } from './i18nAdoption'
+import { marketplaceI18n } from './i18nMarketplace'
 
 const el = {
   orgs: {
@@ -22877,11 +22878,11 @@ i18n
   .use(initReactI18next)
   .init({
     resources: {
-      el: { translation: { ...el, adoption: adoptionI18n.el } },
-      en: { translation: { ...en, adoption: adoptionI18n.en } },
-      es: { translation: { ...es, adoption: adoptionI18n.es } },
-      fr: { translation: { ...fr, adoption: adoptionI18n.fr } },
-      zh: { translation: { ...zh, adoption: adoptionI18n.zh } },
+      el: { translation: { ...el, adoption: adoptionI18n.el, merchant: marketplaceI18n.el } },
+      en: { translation: { ...en, adoption: adoptionI18n.en, merchant: marketplaceI18n.en } },
+      es: { translation: { ...es, adoption: adoptionI18n.es, merchant: marketplaceI18n.es } },
+      fr: { translation: { ...fr, adoption: adoptionI18n.fr, merchant: marketplaceI18n.fr } },
+      zh: { translation: { ...zh, adoption: adoptionI18n.zh, merchant: marketplaceI18n.zh } },
     },
     fallbackLng: 'el',
     defaultNS: 'translation',

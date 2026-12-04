@@ -194,6 +194,11 @@ const ANONYMIZE_MAP: { accessor: string; field: string; nameField?: string; set?
   // ανωνυμοποιείται αντί να σβήνεται μονομερώς.
   { accessor: 'provider_messages',      field: 'customer_email' },
   { accessor: 'provider_messages',      field: 'provider_email', nameField: 'provider_name' },
+  // Marketplace: αποστολές, αποδόσεις και στοιχεία εμπόρου είναι λογιστικά/
+  // φορολογικά στοιχεία (τήρηση, DAC7) — μένουν, χωρίς το email του λογαριασμού.
+  { accessor: 'orderShipment',          field: 'provider_email' },
+  { accessor: 'payout',                 field: 'provider_email' },
+  { accessor: 'merchantProfile',        field: 'provider_email' },
 ]
 
 const ANON_EMAIL = (id: string) => `deleted-${id}@anonymized.invalid`

@@ -81,9 +81,15 @@ export default function CheckoutScreen() {
 
   // Δωρεάν μεταφορικά όταν το ποσό ΜΕΤΑ την έκπτωση ξεπερνά το όριο —
   // όπως τα υπολογίζει ο server.
+  // Ανά πωλητή (κάθε έμπορος στέλνει χωριστά): το άθροισμα ανά μέθοδο το δίνει
+  // ο server στο quote — ίδιο με την παραγγελία και με το web.
+  const sellers: number = Number(quote?.sellers) || 1
+  const shippingFor = (id: string, price: number) =>
+    quote?.shipping && quote.shipping[id] != null ? Number(quote.shipping[id]) : (afterDiscount > FREE_OVER ? 0 : price)
   const shipping = useMemo(
-    () => afterDiscount > FREE_OVER ? 0 : (SHIPPING.find(m => m.id === method)?.price ?? 0),
-    [afterDiscount, method],
+    () => shippingFor(method, SHIPPING.find(m => m.id === method)?.price ?? 0),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [afterDiscount, method, quote],
   )
   const total = afterDiscount + shipping
 
@@ -169,7 +175,8 @@ export default function CheckoutScreen() {
       <View style={{ gap: space.sm, marginBottom: space.lg }}>
         {SHIPPING.map(m => {
           const active = method === m.id
-          const free = afterDiscount > FREE_OVER
+          const cost = shippingFor(m.id, m.price)
+          const free = cost === 0
           return (
             <TouchableOpacity key={m.id} activeOpacity={0.7} onPress={() => setMethod(m.id)}>
               <Card style={active ? s.active : undefined}>
@@ -180,7 +187,7 @@ export default function CheckoutScreen() {
                     <Text style={s.shipSub}>{t(m.subKey)}</Text>
                   </View>
                   <Text style={[s.shipPrice, free && s.free]}>
-                    {free ? t('discover.free') : `€${m.price.toFixed(2)}`}
+                    {free ? t('discover.free') : `€${cost.toFixed(2)}`}
                   </Text>
                   {active && <Check size={icon.sm} color={colors.brand} />}
                 </View>
@@ -226,12 +233,13 @@ export default function CheckoutScreen() {
             {shipping === 0 ? t('discover.free') : `€${shipping.toFixed(2)}`}
           </Text>
         </View>
-        {afterDiscount <= FREE_OVER && (
+        {shipping > 0 && (
           // Λέγεται πριν την πληρωμή, όχι μετά — τότε δεν βοηθά κανέναν.
           <Text style={s.hint}>
-            {t('checkout.free_over', { amount: FREE_OVER })}
+            {t('merchant.seller.freePerSeller', { amount: FREE_OVER })}
           </Text>
         )}
+        {sellers > 1 && <Text style={s.hint}>{t('merchant.shipments.perSeller', { count: sellers })}</Text>}
         <View style={[s.line, s.totalLine]}>
           <Text style={s.totalLabel}>{t('common.total')}</Text>
           <Text style={s.total}>€{total.toFixed(2)}</Text>

@@ -14,6 +14,7 @@ import { colors, space, radius, type, weight, icon, font } from '@/theme'
 import { fmtYmd } from '@/lib/dates'
 import { ProviderReviews } from '@/components/ProviderReviews'
 import StaffInvitationsCard from '@/components/StaffInvitationsCard'
+import { MerchantStatusCard, useMerchantProfile } from '@/components/merchant'
 
 /**
  * Επισκόπηση παρόχου — ίδια με την καρτέλα «Επισκόπηση» του web.
@@ -25,6 +26,16 @@ export default function ProviderOverview() {
   const qc = useQueryClient()
   const { user, logout } = useAuthStore()
   const [refreshing, setRefreshing] = useState(false)
+
+  // Ίδιος κανόνας με «Περισσότερα»/web: έμπορος = κατάστημα χωρίς υπηρεσίες, με στοιχεία εμπόρου, ή τύπος που πουλά.
+  const { data: myServicesAll, isSuccess: servicesLoaded } = useQuery({
+    queryKey: ['my-services-all'],
+    queryFn: () => api.get('/services/my').then(r => r.data?.data ?? []),
+  })
+  const { data: merchant } = useMerchantProfile()
+  const sellsProducts = servicesLoaded && (
+    ['veterinary', 'grooming', 'boarding', 'training'].includes(myServicesAll?.[0]?.service_type ?? '')
+    || !!merchant?.data || (myServicesAll ?? []).length === 0)
 
   const { data: stats } = useQuery({
     queryKey: ['provider-stats'],
@@ -196,6 +207,9 @@ export default function ProviderOverview() {
 
       {/* Προσκλήσεις στο προσωπικό ΑΛΛΟΥ παρόχου προς αυτόν τον λογαριασμό — όπως στο web. */}
       <StaffInvitationsCard style={s.invitations} />
+
+      {/* Έμπορος: αν τα προϊόντα του εμφανίζονται, ή τι λείπει — ίδιο με το web. */}
+      {sellsProducts && <MerchantStatusCard onComplete={() => router.push('/(provider)/merchant' as any)} />}
 
       <View style={s.grid}>
         {STATS.map(({ Icon, value, labelKey, tint }) => (

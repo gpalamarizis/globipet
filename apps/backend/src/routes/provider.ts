@@ -2,6 +2,14 @@ import type { FastifyPluginAsync } from 'fastify'
 import prisma from '../lib/prisma.js'
 import { cancelBooking, CancelError } from '../lib/cancellation.js'
 import { encryptField, decryptField } from '../lib/crypto.js'
+import { validateMerchantInput, merchantForOwner, sellerStatus, invalidateSellersCache, MERCHANT_AGREEMENT_VERSION, PAYOUT_HOLD_DAYS } from '../lib/merchant.js'
+import { ledger, totals } from '../lib/payouts.js'
+import { decryptAddress } from './orders.js'
+import { sendShipmentUpdateEmail } from '../lib/email.js'
+import { langOfUser, notifyTitle } from '../lib/notifyText.js'
+import { broadcastToUser } from './notifications.js'
+import { sendPushToUser } from '../lib/push.js'
+import { audit } from '../lib/audit.js'
 
 const providerRoutes: FastifyPluginAsync = async (app) => {
   app.addHook('preHandler', async (req: any, reply) => {
@@ -116,6 +124,169 @@ const providerRoutes: FastifyPluginAsync = async (app) => {
       select: { id: true, status: true, created_at: true },
     })
     return reply.code(201).send({ data: created })
+  })
+
+  // ─── Στοιχεία εμπόρου (marketplace) ────────────────────────────────
+
+  /** Τα στοιχεία εμπόρου μου + αν μπορώ να πουλάω (και τι λείπει). */
+  app.get('/merchant-profile', async (req: any) => {
+    const { email } = req.user as any
+    const [p, status] = await Promise.all([
+      prisma.merchantProfile.findUnique({ where: { provider_email: email } }),
+      sellerStatus(email),
+    ])
+    return { data: merchantForOwner(p), status, agreement_version: MERCHANT_AGREEMENT_VERSION }
+  })
+
+  /**
+   * Αποθήκευση στοιχείων εμπόρου. Η σύμβαση εμπόρου πρέπει να γίνει αποδεκτή
+   * (accept_agreement: true) την πρώτη φορά και σε κάθε νέα έκδοσή της.
+   */
+  app.put('/merchant-profile', async (req: any, reply) => {
+    const { email } = req.user as any
+    const b = (req.body ?? {}) as any
+    const v = validateMerchantInput(b)
+    if (v.error) return reply.code(400).send({ message: v.error, field: v.field })
+    const existing = await prisma.merchantProfile.findUnique({ where: { provider_email: email }, select: { agreement_version: true, agreement_accepted_at: true } })
+    const current = existing?.agreement_version === MERCHANT_AGREEMENT_VERSION && !!existing?.agreement_accepted_at
+    if (!current && b.accept_agreement !== true) {
+      return reply.code(400).send({ message: 'Χρειάζεται αποδοχή της σύμβασης εμπόρου', field: 'accept_agreement' })
+    }
+    const agreement = b.accept_agreement === true
+      ? { agreement_version: MERCHANT_AGREEMENT_VERSION, agreement_accepted_at: new Date() }
+      : {}
+    const saved = await prisma.merchantProfile.upsert({
+      where: { provider_email: email },
+      create: { provider_email: email, ...v.data, ...agreement },
+      update: { ...v.data, ...agreement },
+    })
+    invalidateSellersCache()
+    await audit(req, {
+      action: existing ? 'merchant_profile_update' : 'merchant_profile_create', resource: 'merchant_profile',
+      resource_id: saved.id, subject_email: email,
+      metadata: { agreement_version: b.accept_agreement === true ? MERCHANT_AGREEMENT_VERSION : undefined },
+    })
+    return { data: merchantForOwner(saved), status: await sellerStatus(email) }
+  })
+
+  // ─── Παραγγελίες προϊόντων (αποστολές του εμπόρου) ─────────────────
+
+  /** Οι αποστολές μου: μόνο οι δικές μου γραμμές, με τη διεύθυνση παράδοσης. */
+  app.get('/orders', async (req: any) => {
+    const { email } = req.user as any
+    const status = String((req.query as any)?.status || '')
+    const where: any = { provider_email: email }
+    if (['pending', 'processing', 'shipped', 'delivered', 'cancelled'].includes(status)) where.status = status
+    else if (status === 'open') where.status = { in: ['pending', 'processing'] }
+    const rows = await prisma.orderShipment.findMany({ where, orderBy: { created_at: 'desc' }, take: 200 })
+    const orders = rows.length
+      ? await prisma.order.findMany({
+          where: { id: { in: [...new Set(rows.map(r => r.order_id))] } },
+          select: { id: true, user_name: true, shipping_address: true, payment_status: true, created_at: true },
+        })
+      : []
+    const byId = new Map(orders.map(o => [o.id, o]))
+    const counts = await prisma.orderShipment.groupBy({ by: ['status'], where: { provider_email: email }, _count: { _all: true } })
+    return {
+      data: rows.map(r => {
+        const o = byId.get(r.order_id)
+        const a = decryptAddress(o?.shipping_address) || {}
+        return {
+          ...r,
+          order_created_at: o?.created_at ?? r.created_at,
+          payment_status: o?.payment_status ?? null,
+          customer_name: a.full_name || o?.user_name || '',
+          shipping_address: {
+            full_name: a.full_name ?? null, phone: a.phone ?? null,
+            street: a.street ?? a.address ?? null, city: a.city ?? null,
+            postal_code: a.postal_code ?? null, notes: a.notes ?? null,
+            shipping_method: a.shipping_method ?? null,
+          },
+        }
+      }),
+      counts: Object.fromEntries(counts.map(c => [c.status, c._count._all])),
+    }
+  })
+
+  /**
+   * Αλλαγή κατάστασης αποστολής: pending → processing → shipped → delivered.
+   * Στην αποστολή: μεταφορική (υποχρεωτική) και αριθμός αποστολής. Ο πελάτης
+   * ενημερώνεται (email, ειδοποίηση) σε «Στάλθηκε» και «Παραδόθηκε».
+   */
+  app.patch('/orders/:id', async (req: any, reply) => {
+    const { email } = req.user as any
+    const b = (req.body ?? {}) as any
+    const sh = await prisma.orderShipment.findUnique({ where: { id: String(req.params.id) } })
+    if (!sh || sh.provider_email !== email) return reply.code(404).send({ message: 'Η αποστολή δεν βρέθηκε' })
+    const order = await prisma.order.findUnique({ where: { id: sh.order_id }, select: { id: true, user_email: true, user_name: true, payment_status: true } })
+    if (!order || order.payment_status === 'refunded') {
+      return reply.code(409).send({ message: 'Η παραγγελία έχει ακυρωθεί/επιστραφεί' })
+    }
+    const ORDER = ['pending', 'processing', 'shipped', 'delivered']
+    const next = String(b.status || '')
+    if (!ORDER.includes(next) || next === 'pending') return reply.code(400).send({ message: 'Μη έγκυρη κατάσταση' })
+    if (sh.status === 'cancelled') return reply.code(409).send({ message: 'Η αποστολή έχει ακυρωθεί' })
+    const from = ORDER.indexOf(sh.status), to = ORDER.indexOf(next)
+    // Μόνο προς τα εμπρός (ή ίδια κατάσταση για διόρθωση στοιχείων αποστολής).
+    if (to < from) return reply.code(409).send({ message: 'Η κατάσταση δεν μπορεί να γυρίσει πίσω' })
+    if (next === 'delivered' && !['shipped', 'delivered'].includes(sh.status)) {
+      return reply.code(409).send({ message: 'Σημείωσε πρώτα ότι στάλθηκε' })
+    }
+    const data: any = { status: next }
+    if (next === 'shipped') {
+      const carrier = String(b.carrier || '').trim().slice(0, 40)
+      if (!carrier) return reply.code(400).send({ message: 'Συμπλήρωσε τη μεταφορική εταιρεία', field: 'carrier' })
+      data.carrier = carrier
+      data.tracking_number = b.tracking_number ? String(b.tracking_number).trim().slice(0, 80) : null
+      if (sh.status !== 'shipped') data.shipped_at = new Date()
+    }
+    if (next === 'delivered' && sh.status !== 'delivered') data.delivered_at = new Date()
+    const updated = await prisma.orderShipment.update({ where: { id: sh.id }, data })
+    await audit(req, { action: 'shipment_status', resource: 'order_shipment', resource_id: sh.id, subject_email: order.user_email, metadata: { from: sh.status, to: next } })
+
+    // Ενημέρωση πελάτη μόνο στην πρώτη μετάβαση σε shipped/delivered.
+    if ((next === 'shipped' || next === 'delivered') && sh.status !== next) {
+      const seller = await prisma.merchantProfile.findUnique({ where: { provider_email: email }, select: { legal_name: true, trade_name: true } })
+      const sellerName = seller?.trade_name || seller?.legal_name || ''
+      const items = (Array.isArray(sh.items) ? sh.items : []) as any[]
+      sendShipmentUpdateEmail(order.user_email, {
+        customerName: order.user_name, orderId: order.id, sellerName, status: next,
+        carrier: updated.carrier, trackingNumber: updated.tracking_number,
+        items: items.map(i => ({ name: String(i.name), quantity: Number(i.quantity) || 1 })),
+      }).catch(() => {})
+      try {
+        const lang = await langOfUser(order.user_email)
+        const tail = next === 'shipped' && updated.carrier
+          ? ` · ${updated.carrier}${updated.tracking_number ? ` ${updated.tracking_number}` : ''}` : ''
+        const notification = await prisma.notification.create({
+          data: {
+            user_email: order.user_email,
+            title: notifyTitle(next === 'shipped' ? 'order_shipped' : 'order_delivered', lang),
+            message: `#${order.id.slice(0, 8)} · ${sellerName}${tail}`,
+            type: next === 'shipped' ? 'order_shipped' : 'order_delivered',
+            link: '/orders',
+          },
+        })
+        broadcastToUser(order.user_email, { type: 'notification', notification })
+        void sendPushToUser(order.user_email, { title: notification.title, body: notification.message, url: '/orders' })
+      } catch (err: any) {
+        console.error('[shipments] notify failed', err?.message)
+      }
+    }
+    return { data: updated }
+  })
+
+  // ─── Αποδόσεις ─────────────────────────────────────────────────────
+
+  /** Τι μου οφείλεται (σε αναμονή / προς απόδοση) και οι αποδόσεις που έγιναν. */
+  app.get('/payouts', async (req: any) => {
+    const { email } = req.user as any
+    const [lines, history] = await Promise.all([
+      ledger(email),
+      prisma.payout.findMany({ where: { provider_email: email }, orderBy: { paid_at: 'desc' }, take: 50,
+        select: { id: true, amount: true, item_count: true, reference: true, paid_at: true } }),
+    ])
+    return { data: { lines, totals: totals(lines), history, hold_days: PAYOUT_HOLD_DAYS } }
   })
 
   /** Η κατάσταση της δικής μου αίτησης. */

@@ -2,7 +2,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
-import { Plus, Upload, FileSpreadsheet, FileText, Package, Scissors, Calendar, Star, TrendingUp, Eye, Edit, Trash2, CheckCircle, Clock, X, ChevronRight, Download, AlertCircle, Video, Stethoscope, Languages, ArrowLeft, Megaphone, Users, BarChart3, HeartHandshake } from 'lucide-react'
+import { Plus, Upload, FileSpreadsheet, FileText, Package, Scissors, Calendar, Star, TrendingUp, Eye, Edit, Trash2, CheckCircle, Clock, X, ChevronRight, Download, AlertCircle, Video, Stethoscope, Languages, ArrowLeft, Megaphone, Users, BarChart3, HeartHandshake, ShoppingBag, Wallet, Store } from 'lucide-react'
 import { useAuthStore } from '@/store/auth'
 import { api } from '@/lib/api'
 import { cn, getInitials } from '@/lib/utils'
@@ -20,10 +20,17 @@ import ProviderReviewsPage from './ProviderReviewsPage'
 import ProviderTelehealthToday from '@/components/features/telehealth/ProviderTelehealthToday'
 import StaffInvitationsCard from '@/components/StaffInvitationsCard'
 import AdoptionManager from '@/components/features/adoption/AdoptionManager'
+import ProviderOrdersTab from '@/components/features/merchant/ProviderOrdersTab'
+import ProviderPayoutsTab from '@/components/features/merchant/ProviderPayoutsTab'
+import MerchantDetailsTab from '@/components/features/merchant/MerchantDetailsTab'
+import MerchantStatusBanner from '@/components/features/merchant/MerchantStatusBanner'
+import { useMerchantProfile } from '@/components/features/merchant/useMerchant'
 
 // Το 'insights' υπήρχε στον πίνακα των καρτελών και στην απεικόνιση,
 // αλλά έλειπε από τον τύπο — ο μεταγλωττιστής θεωρούσε τη σύγκριση αδύνατη.
-type Tab = 'overview' | 'services' | 'staff' | 'products' | 'bookings' | 'calendar' | 'import' | 'translations' | 'marketing' | 'customers' | 'insights' | 'reviews' | 'adoption'
+type Tab = 'overview' | 'services' | 'staff' | 'products' | 'bookings' | 'calendar' | 'import' | 'translations' | 'marketing' | 'customers' | 'insights' | 'reviews' | 'adoption' | 'orders' | 'merchant' | 'payouts'
+// Καρτέλες που ανοίγουν απευθείας με ?tab= (ειδοποιήσεις, σύνδεσμοι).
+const DEEP_TABS: Tab[] = ['adoption', 'orders', 'merchant', 'payouts', 'products']
 
 // Ποιοι τύποι παρόχων πουλάνε ΚΑΙ προϊόντα (τροφές, σαμπουάν, αξεσουάρ).
 // Ένας walker ή sitter δεν έχει κατάστημα — δεν βλέπει καθόλου Προϊόντα
@@ -822,8 +829,11 @@ export default function ProviderDashboard() {
   const { user } = useAuthStore()
   const queryClient = useQueryClient()
   // ?tab=adoption: επιστροφή από μια αίτηση υιοθεσίας (AdoptionApplication) στην ίδια καρτέλα.
-  const [activeTab, setActiveTab] = useState<Tab>(() =>
-    new URLSearchParams(window.location.search).get('tab') === 'adoption' ? 'adoption' : 'overview')
+  // ?tab=orders: από την ειδοποίηση νέας παραγγελίας.
+  const [activeTab, setActiveTab] = useState<Tab>(() => {
+    const q = new URLSearchParams(window.location.search).get('tab') as Tab | null
+    return q && DEEP_TABS.includes(q) ? q : 'overview'
+  })
 
   const canAccess = user?.role === 'service_provider' || user?.role === 'both' || user?.role === 'admin'
 
@@ -834,7 +844,7 @@ export default function ProviderDashboard() {
   })
 
   // Availability for telehealth
-  const { data: allMyServices = [] } = useQuery({
+  const { data: allMyServices = [], isLoading: servicesLoading } = useQuery({
     queryKey: ['my-services-all'],
     queryFn: () => api.get('/services/my').then(r => r.data?.data ?? []),
     enabled: !!user,
@@ -857,24 +867,37 @@ export default function ProviderDashboard() {
   // Πριν εμφανίζονταν Προϊόντα και Import σε κάθε πάροχο, ακόμα και σε
   // κτηνιατρείο ή walker που δεν πουλάει τίποτα.
   const providerServiceType = allMyServices[0]?.service_type || ''
+  // Έμπορος (προμηθευτής): κατάστημα χωρίς υπηρεσίες, ή όποιος έχει ήδη
+  // στοιχεία εμπόρου — βλέπει Προϊόντα, Παραγγελίες, Στοιχεία εμπόρου.
+  const { data: merchant, isLoading: merchantLoading } = useMerchantProfile(!!user)
+  const servicesLoaded = !servicesLoading
   const sellsProducts = PRODUCT_TYPES.includes(providerServiceType)
+    || !!merchant?.data
+    || (servicesLoaded && allMyServices.length === 0)
   const isClinic = providerServiceType === 'veterinary'
   // Υιοθεσία: καταφύγια και φιλοζωικά (υπηρεσία shelter/adoption).
   const isShelter = allMyServices.some((s: any) => s.service_type === 'shelter' || s.service_type === 'adoption')
 
   useEffect(() => {
-    if (!sellsProducts && (activeTab === 'products' || activeTab === 'import')) {
+    // Μόνο αφού φορτώσουν υπηρεσίες και στοιχεία εμπόρου — αλλιώς το ?tab=orders χανόταν στην πρώτη απόδοση.
+    if (servicesLoading || merchantLoading) return
+    if (!sellsProducts && (['products', 'import', 'orders', 'merchant'] as Tab[]).includes(activeTab)) {
       setActiveTab('overview')
     }
-  }, [sellsProducts, activeTab])
+  }, [sellsProducts, activeTab, servicesLoading, merchantLoading])
 
   const tabs = [
     { id: 'overview',  label: t('providerDash.tabOverview'), icon: TrendingUp },
     ...(isShelter || activeTab === 'adoption' ? [{ id: 'adoption', label: t('adoption.nav'), icon: HeartHandshake }] : []),
     { id: 'services',  label: t('providerDash.tabServices'),  icon: Scissors },
     { id: 'staff',     label: isClinic ? t('providerDash.tabDoctors') : t('providerDash.tabStaff'), icon: Stethoscope },
-    ...(sellsProducts ? [{ id: 'products', label: t('providerDash.tabProducts'), icon: Package }] : []),
+    ...(sellsProducts ? [
+      { id: 'products', label: t('providerDash.tabProducts'), icon: Package },
+      { id: 'orders',   label: t('merchant.tabs.orders'),     icon: ShoppingBag },
+    ] : []),
     { id: 'bookings',  label: t('providerDash.tabBookings'),  icon: Clock },
+    { id: 'payouts',   label: t('merchant.tabs.payouts'),     icon: Wallet },
+    ...(sellsProducts ? [{ id: 'merchant', label: t('merchant.tabs.details'), icon: Store }] : []),
     { id: 'calendar',  label: t('providerDash.tabCalendar'), icon: Calendar },
     { id: 'marketing',    label: t('providerDash.tabCampaigns'),   icon: Megaphone },
     { id: 'customers',    label: t('providerDash.tabCustomers'),     icon: Users },
@@ -953,6 +976,11 @@ export default function ProviderDashboard() {
       {/* Υιοθεσία — ίδια διαχείριση με τους ιδιώτες (/adoption/manage) */}
       {activeTab === 'adoption' && <AdoptionManager />}
 
+      {/* Marketplace: παραγγελίες, αποδόσεις, στοιχεία εμπόρου */}
+      {activeTab === 'orders' && <ProviderOrdersTab />}
+      {activeTab === 'payouts' && <ProviderPayoutsTab />}
+      {activeTab === 'merchant' && <MerchantDetailsTab />}
+
       {/* Overview */}
       {activeTab === 'overview' && (
         <div className="space-y-6">
@@ -963,6 +991,9 @@ export default function ProviderDashboard() {
           {/* Προσκλήσεις στο προσωπικό ΑΛΛΟΥ παρόχου προς αυτόν τον λογαριασμό
               (αποδοχή/απόρριψη) — κρύβεται όταν δεν υπάρχει καμία. */}
           <StaffInvitationsCard />
+
+          {/* Έμπορος: αν τα προϊόντα του εμφανίζονται, ή τι λείπει. */}
+          {sellsProducts && <MerchantStatusBanner onComplete={() => setActiveTab('merchant')} />}
 
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             {[
@@ -991,6 +1022,7 @@ export default function ProviderDashboard() {
                 { label: t('providerDash.tabCustomers'), tab: 'customers' as Tab, icon: Users },
                 { label: t('providerDash.tabTranslations'), tab: 'translations' as Tab, icon: Languages },
                 ...(sellsProducts ? [
+                  { label: t('merchant.tabs.orders'), tab: 'orders' as Tab, icon: ShoppingBag },
                   { label: t('providerDash.addProduct'), tab: 'products' as Tab, icon: Package },
                   { label: t('providerDash.importExcel'), tab: 'import' as Tab, icon: FileSpreadsheet },
                 ] : []),
@@ -1011,7 +1043,12 @@ export default function ProviderDashboard() {
       )}
 
       {activeTab === 'services' && <ServicesTab />}
-      {activeTab === 'products' && <ProductsTab />}
+      {activeTab === 'products' && (
+        <div className="space-y-4">
+          <MerchantStatusBanner onComplete={() => setActiveTab('merchant')} />
+          <ProductsTab />
+        </div>
+      )}
       {activeTab === 'calendar' && <CalendarTab />}
       {activeTab === 'import'   && <ImportTab />}
       {activeTab === 'bookings' && <BookingsTab />}

@@ -90,6 +90,7 @@ const bulkImportRoutes: FastifyPluginAsync = async (app) => {
 
     const actor = (req.user as any).email
     const results = { created: 0, failed: 0, translated: 0, errors: [] as any[], warnings: [] as any[] }
+    const sellerAccounts = new Set<string>()
 
     for (let i = 0; i < items.length; i++) {
       const row = items[i]
@@ -118,7 +119,15 @@ const bulkImportRoutes: FastifyPluginAsync = async (app) => {
         }
         if (row.discount_percentage) data.discount_percentage = parseInt(row.discount_percentage)
         if (row.sale_price) data.sale_price = parseFloat(row.sale_price)
-        if (row.provider_email) data.provider_email = String(row.provider_email)
+        // Marketplace: κάθε προϊόν ανήκει σε έμπορο — χωρίς πωλητή δεν εισάγεται.
+        const owner = String(row.provider_email || '').trim().toLowerCase()
+        if (!owner) throw new Error('Λείπει το provider_email (ο έμπορος του προϊόντος)')
+        if (!sellerAccounts.has(owner)) {
+          const u = await prisma.user.findUnique({ where: { email: owner }, select: { role: true } })
+          if (!u || !['service_provider', 'both'].includes(u.role)) throw new Error(`Το ${owner} δεν είναι λογαριασμός εμπόρου`)
+          sellerAccounts.add(owner)
+        }
+        data.provider_email = owner
 
         const product = await prisma.product.create({ data })
         results.created++

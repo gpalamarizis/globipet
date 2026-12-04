@@ -18,23 +18,10 @@ import { serverError } from '../lib/errors.js'
 import { fullNameOf } from '../lib/userName.js'
 import { audit, auditSystem } from '../lib/audit.js'
 import { handleVivaTransactionReversal, isRecentWebhook } from '../lib/externalRefund.js'
+import { shippingBySeller } from '../lib/shipping.js'
+import { activeSellerEmails, sellerNames } from '../lib/merchant.js'
 
-/**
- * Shipping options, priced on the server.
- *
- * The checkout page has the same table and adds the cost to the total it
- * posts. That total is no longer trusted — prices come from the products
- * table — so shipping has to be recomputed here too, otherwise the charge
- * would silently drop the delivery fee and the platform would absorb it.
- *
- * Keep in sync with SHIPPING_METHODS in apps/web/src/pages/Checkout.tsx.
- */
-const SHIPPING_METHODS: Record<string, number> = {
-  boxnow: 2.50,
-  acs:    3.99,
-  elta:   4.50,
-}
-const FREE_SHIPPING_THRESHOLD = 50
+// Μεταφορικά: lib/shipping.ts (ανά έμπορο, υπολογίζονται στον server).
 
 /** Μέγιστος αριθμός γραμμών ανά παραγγελία. */
 const MAX_ORDER_LINES = 50
@@ -60,13 +47,6 @@ class OutOfStockError extends Error {
   constructor(public productId: string) { super(`out of stock: ${productId}`) }
 }
 
-function shippingCostFor(method: string | undefined, subtotal: number): number {
-  if (subtotal > FREE_SHIPPING_THRESHOLD) return 0
-  const price = SHIPPING_METHODS[String(method || '').toLowerCase()]
-  // Unknown method falls back to the cheapest option rather than free
-  // delivery, so a typo cannot be used to skip the fee.
-  return price ?? Math.min(...Object.values(SHIPPING_METHODS))
-}
 
 
 /**
@@ -97,7 +77,7 @@ function encryptAddress(addr: any): any {
  * παραγγελίες που γράφτηκαν πριν από αυτή την αλλαγή διαβάζονται κανονικά
  * χωρίς migration.
  */
-function decryptAddress(addr: any): any {
+export function decryptAddress(addr: any): any {
   if (!addr || typeof addr !== 'object') return addr
   const out: any = { ...addr }
   for (const k of ADDRESS_PII) {
@@ -115,6 +95,58 @@ function withAddress(x: any): any {
   return { ...x, shipping_address: decryptAddress(x.shipping_address) }
 }
 
+/**
+ * Αποστολές ανά έμπορο για πληρωμένη παραγγελία. Ιδεμποτικό (μοναδικό
+ * order_id + provider_email): ξανακλήση δεν δημιουργεί διπλές.
+ * Ποσό εμπόρου = αμοιβή γραμμών (μετά την προμήθεια) + το μεταφορικό του.
+ */
+export async function createShipments(order: { id: string; items: any; shipping_address: any }) {
+  try {
+    const items = (Array.isArray(order.items) ? order.items : []) as any[]
+    const byShip = (order.shipping_address as any)?.shipping_by_seller ?? {}
+    const groups = new Map<string, any[]>()
+    for (const i of items) {
+      if (!i?.provider_email) continue
+      const g = groups.get(i.provider_email) ?? []
+      g.push(i)
+      groups.set(i.provider_email, g)
+    }
+    const r2 = (n: number) => Math.round(n * 100) / 100
+    const data = [...groups].map(([email, lines]) => {
+      const subtotal = r2(lines.reduce((a, i) => a + (Number(i.price) * Number(i.quantity) - (Number(i.discount) || 0)), 0))
+      const fee = r2(lines.reduce((a, i) => a + (Number(i.platform_fee) || 0), 0))
+      const payout = r2(lines.reduce((a, i) => a + (Number(i.provider_payout) || 0), 0))
+      const shipping = r2(Number(byShip[email]) || 0)
+      return {
+        order_id: order.id, provider_email: email, items: lines,
+        subtotal, shipping_cost: shipping, platform_fee: fee, provider_payout: r2(payout + shipping),
+      }
+    })
+    if (data.length) await prisma.orderShipment.createMany({ data, skipDuplicates: true })
+  } catch (err: any) {
+    console.error('[shipments] create failed', order.id, err?.message)
+  }
+}
+
+/** Προσθέτει τις αποστολές (με όνομα πωλητή) σε κάθε παραγγελία. `onlyProvider`: μόνο του έμπορου. */
+async function withShipments<T extends { id: string }>(orders: T[], onlyProvider?: string): Promise<(T & { shipments: any[] })[]> {
+  if (!orders.length) return []
+  const rows = await prisma.orderShipment.findMany({
+    where: { order_id: { in: orders.map(o => o.id) }, ...(onlyProvider ? { provider_email: onlyProvider } : {}) },
+    orderBy: { created_at: 'asc' },
+  })
+  const names = await sellerNames(rows.map(r => r.provider_email))
+  const by = new Map<string, any[]>()
+  for (const r of rows) {
+    const { provider_email, platform_fee, provider_payout, ...pub } = r
+    const entry: any = { ...pub, seller_name: names.get(provider_email) ?? null }
+    // Ποσά προμήθειας/αμοιβής μόνο για τον ίδιο τον έμπορο.
+    if (onlyProvider) Object.assign(entry, { platform_fee, provider_payout })
+    by.set(r.order_id, [...(by.get(r.order_id) ?? []), entry])
+  }
+  return orders.map(o => ({ ...o, shipments: by.get(o.id) ?? [] }))
+}
+
 const ordersRoutes: FastifyPluginAsync = async (app) => {
 
   // Get my orders
@@ -124,7 +156,7 @@ const ordersRoutes: FastifyPluginAsync = async (app) => {
       where: { user_email: email },
       orderBy: { created_at: 'desc' },
     })
-    return { data: withAddress(orders) }
+    return { data: await withShipments(withAddress(orders)) }
   })
 
   // Get order by ID — only the buyer, a provider with a line in it, or an admin
@@ -141,7 +173,14 @@ const ordersRoutes: FastifyPluginAsync = async (app) => {
     if (!isBuyer && !isAdmin && !isSeller) {
       return reply.code(403).send({ message: 'Δεν έχεις πρόσβαση σε αυτή την παραγγελία' })
     }
-    return withAddress(order)
+    // Ο έμπορος βλέπει μόνο τις δικές του γραμμές — όχι τι αγόρασε ο πελάτης από άλλους.
+    if (!isBuyer && !isAdmin) {
+      const mine = (order.items as any[]).filter(i => i?.provider_email === user.email)
+      const [withShip] = await withShipments([withAddress({ ...order, items: mine })], user.email)
+      return withShip
+    }
+    const [withShip] = await withShipments([withAddress(order)])
+    return withShip
   })
 
   // Create order
@@ -171,6 +210,13 @@ const ordersRoutes: FastifyPluginAsync = async (app) => {
     const missing = productIds.filter((id: string) => !productMap.has(id))
     if (missing.length) {
       return reply.code(400).send({ message: 'Κάποια προϊόντα δεν είναι πλέον διαθέσιμα', missing })
+    }
+    // Marketplace: πουλά μόνο έμπορος με ενεργό λογαριασμό πωλητή (lib/merchant).
+    // Προϊόν χωρίς έμπορο ή από έμπορο που δεν πουλά πλέον → δεν αγοράζεται.
+    const sellers = await activeSellerEmails()
+    const unavailable = products.filter(p => !p.provider_email || !sellers.has(p.provider_email)).map(p => p.id)
+    if (unavailable.length) {
+      return reply.code(400).send({ message: 'Κάποια προϊόντα δεν είναι πλέον διαθέσιμα', missing: unavailable })
     }
 
     let totalPlatformFee = 0
@@ -238,8 +284,13 @@ const ordersRoutes: FastifyPluginAsync = async (app) => {
     }
 
     // The delivery fee is priced here, from the method the customer chose.
+    // Μεταφορικά ΑΝΑ ΕΜΠΟΡΟ (lib/shipping): κάθε έμπορος στέλνει χωριστά.
     const shippingMethod = (shipping_address as any)?.shipping_method
-    const shippingCost = shippingCostFor(shippingMethod, computedTotal)
+    const ship = shippingBySeller(
+      enrichedItems.map(i => ({ provider_email: i.provider_email, final: i.price * i.quantity - (i.discount || 0) })),
+      shippingMethod,
+    )
+    const shippingCost = ship.total
 
     const order = await prisma.order.create({
       data: {
@@ -256,6 +307,8 @@ const ordersRoutes: FastifyPluginAsync = async (app) => {
           // Overwrite whatever the client claimed the delivery cost was.
           shipping_method: shippingMethod,
           shipping_cost: shippingCost,
+          // Ανάλυση ανά έμπορο — από εδώ δημιουργούνται οι αποστολές στην πληρωμή.
+          shipping_by_seller: ship.byProvider,
         }),
         payment_method,
         discount_amount: totalDiscount > 0 ? Math.round(totalDiscount * 100) / 100 : null,
@@ -378,6 +431,10 @@ const ordersRoutes: FastifyPluginAsync = async (app) => {
 
       const items = order.items as any[]
 
+      // Αποστολές ανά έμπορο — πρώτα, ώστε ο έμπορος να βρει την παραγγελία
+      // στην καρτέλα «Παραγγελίες» μόλις λάβει την ειδοποίηση.
+      await createShipments(order)
+
       // Μία εξαργύρωση ανά καμπάνια — εδώ φτάνουμε μόνο τη στιγμή που η
       // παραγγελία γίνεται πληρωμένη, ποτέ δεύτερη φορά.
       await countRedemptions(items.map(i => i.campaign_id))
@@ -416,7 +473,7 @@ const ordersRoutes: FastifyPluginAsync = async (app) => {
             title: notifyTitle('new_order', nLang),
             message: notifyMsg.orderLine(nLang, info.itemNames.join(', '), (Math.round(info.payout * 100) / 100).toFixed(2)),
             type: 'new_order',
-            link: '/provider',
+            link: '/provider?tab=orders',
           },
         })
         broadcastToUser(providerEmail, { type: 'notification', notification })

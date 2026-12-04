@@ -9,6 +9,7 @@ import { useAuthStore } from '../src/store/auth'
 import { colors, space, radius, type, weight, shadow, icon, touch } from '@/theme'
 import { ErrorState } from '@/components/ErrorState'
 import { dateLocale } from '@/lib/dates'
+import { Badge } from '@/components/ui'
 
 /** Μπάρα κατάστασης συν αναπνοή· τα insets επιστρέφουν 0 στο Android
  *  όταν η εφαρμογή δεν είναι ρητά edge-to-edge. Κατώτατο 48. */
@@ -189,6 +190,28 @@ export default function OrdersScreen() {
                 )}
               </View>
 
+              {/* Marketplace: μία αποστολή ανά πωλητή — ίδιο με το web. */}
+              {Array.isArray(item.shipments) && item.shipments.length > 0 && (
+                <View style={s.shipments}>
+                  {item.shipments.length > 1 && (
+                    <Text style={s.shipNote}>{t('merchant.shipments.perSeller', { count: item.shipments.length })}</Text>
+                  )}
+                  {item.shipments.map((sh: any) => {
+                    const st = sh.status === 'pending' ? 'processing' : sh.status
+                    return (
+                      <View key={sh.id} style={s.shipRow}>
+                        <Truck size={14} color={colors.textLight} />
+                        <Text style={s.shipText} numberOfLines={1}>
+                          {sh.seller_name ? t('merchant.shipments.from', { seller: sh.seller_name }) : t('merchant.shipments.title')}
+                          {sh.tracking_number ? ` · ${sh.carrier ? `${sh.carrier} ` : ''}${sh.tracking_number}` : ''}
+                        </Text>
+                        <Badge label={t(`merchant.orders.st_${st}`)} tone={st === 'delivered' ? 'success' : st === 'cancelled' ? 'neutral' : 'info'} />
+                      </View>
+                    )
+                  })}
+                </View>
+              )}
+
               {!!item.tracking_number && (
                 <View style={s.tracking}>
                   <Truck size={icon.sm} color={colors.info} />
@@ -268,6 +291,11 @@ const s = StyleSheet.create({
   itemName: { flex: 1, ...type.caption, color: colors.text },
   itemQty: { ...type.caption, color: colors.textMuted, fontWeight: weight.semibold },
   more: { ...type.caption, color: colors.textLight, marginLeft: 48 },
+
+  shipments: { marginTop: space.md, paddingTop: space.sm, borderTopWidth: 1, borderTopColor: colors.borderLight, gap: space.xs },
+  shipNote: { ...type.caption, color: colors.textLight },
+  shipRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  shipText: { ...type.caption, color: colors.text, flex: 1 },
 
   tracking: {
     flexDirection: 'row', alignItems: 'center', gap: space.sm,

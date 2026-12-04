@@ -6,6 +6,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { ShoppingBag, Star, Heart, Minus, Plus, Truck, ShieldCheck, RotateCcw, Share2 } from 'lucide-react-native'
 import { api } from '../../src/lib/api'
 import { FREE_SHIPPING_OVER, SHIPPING_PRICES } from '../../src/lib/shipping'
+import { SellerInfoCard } from '@/components/merchant'
 import { useAuthStore } from '../../src/store/auth'
 import { Screen, Card, Badge, Button, EmptyState, SkeletonRows, Input } from '@/components/ui'
 import { colors, space, radius, type, weight, icon } from '@/theme'
@@ -123,7 +124,8 @@ export default function ProductDetailScreen() {
   // χρέωση του server (lib/price.ts).
   const price = effectivePrice(product)
   const hasSale = isOnSale(product)
-  const outOfStock = (product.stock ?? 0) <= 0
+  // available === false: προϊόν εμπόρου που δεν πουλά (το βλέπει μόνο ο ίδιος/ο admin).
+  const outOfStock = (product.stock ?? 0) <= 0 || product.available === false
 
   return (
     <Screen title={product.name} back scroll={false}>
@@ -203,6 +205,9 @@ export default function ProductDetailScreen() {
           </Card>
         )}
 
+        {/* Πωλητής (marketplace) — ίδιο με το web. */}
+        <SellerInfoCard seller={product.seller} />
+
         {/* Ίδιες πληροφορίες με την καρτέλα «Αποστολή & επιστροφές» του web. */}
         <Card>
           <Text style={s.sectionTitle}>{t('productInfo.title')}</Text>
@@ -210,6 +215,7 @@ export default function ProductDetailScreen() {
             <Truck size={icon.sm} color={colors.brand} />
             <View style={s.infoText}>
               <Text style={s.infoTitle}>{t('productInfo.freeShipping', { amount: FREE_SHIPPING_OVER })}</Text>
+              <Text style={s.infoDesc}>{t('merchant.seller.freePerSeller', { amount: FREE_SHIPPING_OVER })}</Text>
               {SHIPPING_PRICES.map(m => (
                 <Text key={m.id} style={s.infoDesc}>{t(m.labelKey)}: €{m.price.toFixed(2)}</Text>
               ))}

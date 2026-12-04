@@ -196,6 +196,16 @@
       "changefreq": "yearly"
     },
     {
+      "path": "/merchant-agreement",
+      "title": "Σύμβαση εμπόρου | GlobiPet",
+      "description": "Οι όροι συνεργασίας της GlobiPet με τους εμπόρους που πωλούν προϊόντα μέσω της πλατφόρμας.",
+      "h1": "Σύμβαση εμπόρου",
+      "intro": "Πώς πωλούν οι έμποροι στο GlobiPet: στοιχεία, αποστολές, προμήθεια, απόδοση ποσών.",
+      "sitemap": true,
+      "priority": "0.2",
+      "changefreq": "yearly"
+    },
+    {
       "path": "/privacy",
       "title": "Πολιτική απορρήτου | GlobiPet",
       "description": "Πώς το GlobiPet συλλέγει, χρησιμοποιεί και προστατεύει τα προσωπικά σου δεδομένα.",

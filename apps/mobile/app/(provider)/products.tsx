@@ -9,6 +9,7 @@ import { Screen, Card, Badge, EmptyState, SkeletonRows, Button } from '@/compone
 import { ErrorState } from '@/components/ErrorState'
 import { colors, space, radius, type, weight, icon } from '@/theme'
 import { effectivePrice } from '@/lib/price'
+import { MerchantStatusCard } from '@/components/merchant'
 
 /**
  * Τα προϊόντα του παρόχου. Πάτημα → επεξεργασία (τιμή, απόθεμα, φωτογραφία,
@@ -35,6 +36,7 @@ export default function ProviderProducts() {
 
   return (
     <Screen title={t('providerTabs.products')} onRefresh={onRefresh} refreshing={refreshing}>
+      <MerchantStatusCard onComplete={() => router.push('/(provider)/merchant' as any)} />
       <Button label={t('providerDash.newProduct')} icon={<Plus size={18} color={colors.textOnDark} />}
         full style={{ marginBottom: space.md }} onPress={() => router.push('/(provider)/product-form' as any)} />
 

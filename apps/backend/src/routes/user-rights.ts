@@ -4,6 +4,7 @@ import { decryptUserFields, encryptField, decryptField } from '../lib/crypto.js'
 import { audit } from '../lib/audit.js'
 import { parseBody } from '../lib/validate.js'
 import { profileSchema } from './users.js'
+import { merchantForOwner } from '../lib/merchant.js'
 
 /**
  * Διεύθυνση αποστολής παραγγελίας: τα πεδία του ανθρώπου αποθηκεύονται
@@ -305,6 +306,10 @@ const userRightsRoutes: FastifyPluginAsync = async (app) => {
       provider_verification_requests: verificationRequests.map(v => ({
         ...v, tax_number: v.tax_number ? decryptField(v.tax_number) : null,
       })),
+      // Marketplace (ως έμπορος): στοιχεία εμπόρου (ΑΦΜ/IBAN αποκρυπτογραφημένα), αποστολές, αποδόσεις.
+      merchant_profile: merchantForOwner(await prisma.merchantProfile.findUnique({ where: { provider_email: email } })),
+      shipments_as_seller: await prisma.orderShipment.findMany({ where: { provider_email: email } }),
+      payouts_received: await prisma.payout.findMany({ where: { provider_email: email }, include: { items: true } }),
       push_devices: pushSubscriptions,
       staff_profiles: staffProfiles,
       services,

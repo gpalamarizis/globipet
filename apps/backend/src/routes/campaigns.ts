@@ -3,6 +3,7 @@ import prisma from '../lib/prisma.js'
 import { audit } from '../lib/audit.js'
 import { bestDiscount, bookingBasePrice } from '../lib/campaignDiscount.js'
 import { effectivePrice } from '../lib/price.js'
+import { shippingQuote } from '../lib/shipping.js'
 import { createHash } from 'node:crypto'
 
 /**
@@ -243,6 +244,8 @@ const campaignRoutes: FastifyPluginAsync = async (app) => {
       const round2 = (n: number) => Math.round(n * 100) / 100
       const out: any[] = []
       let subtotal = 0, totalDiscount = 0
+      // Γραμμές προϊόντων ανά έμπορο — για τα μεταφορικά (ανά έμπορο, lib/shipping).
+      const productLines: { provider_email: string | null; final: number }[] = []
 
       for (const it of items) {
         const type = String(it?.type || '')
@@ -250,11 +253,12 @@ const campaignRoutes: FastifyPluginAsync = async (app) => {
         let line: number | null = null
         let dType: 'product' | 'service' | 'service_package' | null = null
         let dId = ''
+        let seller: string | null | undefined
 
         if (type === 'product') {
           const p = await prisma.product.findUnique({ where: { id: String(it.id || '') } })
           // Τιμή έκπτωσης όπως στην παραγγελία (lib/price.ts)· η καμπάνια πάνω της.
-          if (p) { line = effectivePrice(p) * qty; dType = 'product'; dId = p.id }
+          if (p) { line = effectivePrice(p) * qty; dType = 'product'; dId = p.id; seller = p.provider_email ?? null }
         } else if (type === 'service') {
           const s = await prisma.service.findUnique({ where: { id: String(it.id || '') } })
           if (s) { line = s.price * qty; dType = 'service'; dId = s.id }
@@ -275,6 +279,7 @@ const campaignRoutes: FastifyPluginAsync = async (app) => {
         subtotal += round2(line)
         totalDiscount += d.discount
         out.push({ type, id: dId, qty, line: round2(line), discount: d.discount, final: d.final, campaign: d.campaign })
+        if (seller !== undefined) productLines.push({ provider_email: seller, final: d.final })
       }
 
       return {
@@ -283,6 +288,11 @@ const campaignRoutes: FastifyPluginAsync = async (app) => {
           subtotal: round2(subtotal),
           discount: round2(totalDiscount),
           total: round2(subtotal - totalDiscount),
+          // Μεταφορικά ανά μέθοδο (άθροισμα ανά έμπορο) — ίδιος υπολογισμός με την παραγγελία.
+          ...(productLines.length ? {
+            shipping: shippingQuote(productLines),
+            sellers: new Set(productLines.map(l => l.provider_email || '')).size,
+          } : {}),
         },
       }
     })

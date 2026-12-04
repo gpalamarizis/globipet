@@ -2,9 +2,10 @@ import { View, Text, StyleSheet, TouchableOpacity } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { useRouter } from 'expo-router'
 import { useQuery } from '@tanstack/react-query'
-import { Package, Users, Megaphone, Languages, LogOut, ChevronRight, Globe, CalendarDays, BarChart3, Languages as Languages2, ShieldCheck, SlidersHorizontal, FileText, Lock, Bell, KeyRound, LifeBuoy, Upload, BadgeCheck, Inbox, HeartHandshake } from 'lucide-react-native'
+import { Package, Users, Megaphone, Languages, LogOut, ChevronRight, Globe, CalendarDays, BarChart3, Languages as Languages2, ShieldCheck, SlidersHorizontal, FileText, Lock, Bell, KeyRound, LifeBuoy, Upload, BadgeCheck, Inbox, HeartHandshake, ShoppingBag, Wallet, Store } from 'lucide-react-native'
 import { api } from '../../src/lib/api'
 import { useAuthStore } from '../../src/store/auth'
+import { useMerchantProfile } from '@/components/merchant'
 import { Screen } from '@/components/ui'
 import { colors, space, radius, type, weight, icon } from '@/theme'
 
@@ -23,7 +24,10 @@ const PRODUCT_TYPES = ['veterinary', 'grooming', 'boarding', 'training']
 const ITEMS = [
   // Υιοθεσία — καταφύγια/φιλοζωικά (ίδιο με την καρτέλα «Υιοθεσία» του πίνακα στο web).
   { key: 'adoption',  Icon: HeartHandshake, labelKey: 'adoption.nav',   route: '/adoption-manage' },
+  { key: 'orders',    Icon: ShoppingBag, labelKey: 'merchant.tabs.orders', route: '/(provider)/orders' },
   { key: 'products',  Icon: Package,   labelKey: 'providerTabs.products',  route: '/(provider)/products' },
+  { key: 'merchant',  Icon: Store,     labelKey: 'merchant.tabs.details',  route: '/(provider)/merchant' },
+  { key: 'payouts',   Icon: Wallet,    labelKey: 'merchant.tabs.payouts',  route: '/(provider)/payouts' },
   { key: 'import',    Icon: Upload,    labelKey: 'providerImport.menu',    route: '/(provider)/import' },
   { key: 'staff',     Icon: Users,     labelKey: 'providerTabs.staff',     route: '/(provider)/staff' },
   { key: 'campaigns', Icon: Megaphone, labelKey: 'providerTabs.campaigns', route: '/(provider)/campaigns' },
@@ -57,11 +61,14 @@ export default function ProviderMore() {
     queryKey: ['my-services-all'],
     queryFn: () => api.get('/services/my').then(r => r.data?.data ?? []),
   })
+  // Έμπορος (προμηθευτής): κατάστημα χωρίς υπηρεσίες ή με στοιχεία εμπόρου — ίδιο με το web.
+  const { data: merchant } = useMerchantProfile()
   const sells = !isSuccess || PRODUCT_TYPES.includes(myServices?.[0]?.service_type ?? '')
+    || !!merchant?.data || (myServices ?? []).length === 0
   // Ίδιο με το web: και τα Στατιστικά (καταστήματος) μόνο σε όσους πουλάνε.
   // Λογαριασμός Google/Facebook χωρίς κωδικό: καμία «Αλλαγή κωδικού» (ίδιο με το web).
   const socialOnly = !!(user as any)?.google_id || !!(user as any)?.facebook_id
-  const items = ITEMS.filter(i => sells || (i.key !== 'products' && i.key !== 'import' && i.key !== 'insights'))
+  const items = ITEMS.filter(i => sells || !['products', 'import', 'insights', 'orders', 'merchant'].includes(i.key))
     .filter(i => !(socialOnly && i.key === 'password'))
     .filter(i => i.key !== 'adoption' || (myServices ?? []).some((sv: any) => sv.service_type === 'shelter' || sv.service_type === 'adoption'))
 

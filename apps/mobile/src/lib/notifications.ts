@@ -171,7 +171,9 @@ export function internalRoute(target: unknown, type?: unknown): string | null {
   // Οι σύνδεσμοι παρόχου του backend είναι του web (/provider, /provider/telehealth/:id).
   // Στο κινητό ο χώρος παρόχου είναι η ομάδα (provider): εκεί η Επισκόπηση
   // δείχνει τις σημερινές τηλεσυνεδρίες με κουμπί εισόδου στην κλήση.
-  if (target === '/provider' || target.startsWith('/provider/')) return '/(provider)'
+  // Νέα παραγγελία προϊόντος → οι παραγγελίες του εμπόρου.
+  if (target.startsWith('/provider?tab=orders')) return '/(provider)/orders'
+  if (target === '/provider' || target.startsWith('/provider/') || target.startsWith('/provider?')) return '/(provider)'
   // Υιοθεσία: ο server στέλνει διαδρομές του web (/adoption/applications/:id).
   const adoptionApp = /^\/adoption\/applications\/([^/?#]+)/.exec(target)
   if (adoptionApp) return `/adoption-application/${adoptionApp[1]}`

@@ -78,6 +78,7 @@ const PricingPage         = lazy(() => import('@/pages/PricingPage'))
 const LoyaltyPage         = lazy(() => import('@/pages/LoyaltyPage'))
 const PrivacyPolicyPage   = lazy(() => import('@/pages/PrivacyPolicyPage'))
 const TermsOfServicePage  = lazy(() => import('@/pages/TermsOfServicePage'))
+const MerchantAgreementPage = lazy(() => import('@/pages/MerchantAgreementPage'))
 const DeleteAccountPage   = lazy(() => import('@/pages/DeleteAccountPage'))   // Google Play: δημόσιος σύνδεσμος διαγραφής
 const CookiePreferencesPage = lazy(() => import('@/pages/CookiePreferencesPage'))
 const AdminCommissionsPage = lazy(() => import('@/pages/admin/AdminCommissionsPage'))
@@ -93,6 +94,7 @@ const AdminGovernancePage  = lazy(() => import('@/pages/admin/AdminGovernancePag
 const AdminTranslationsPage = lazy(() => import('@/pages/admin/AdminTranslationsPage'))
 const AdminVerificationsPage = lazy(() => import('@/pages/admin/AdminVerificationsPage'))
 const AdminRefundsPage    = lazy(() => import('@/pages/admin/AdminRefundsPage'))
+const AdminPayoutsPage    = lazy(() => import('@/pages/admin/AdminPayoutsPage'))
 const AdminDeletionRequestsPage = lazy(() => import('@/pages/admin/AdminDeletionRequestsPage'))
 const AdminContactMessagesPage = lazy(() => import('@/pages/admin/AdminContactMessagesPage'))
 const AdminProviderScanPage = lazy(() => import('@/pages/admin/AdminProviderScanPage'))   // Ε20
@@ -275,6 +277,7 @@ export default function App() {
                 <Route path="/membership"      element={<MembershipPage />} />
                 <Route path="/privacy"         element={<PrivacyPolicyPage />} />
                 <Route path="/terms"           element={<TermsOfServicePage />} />
+                <Route path="/merchant-agreement" element={<MerchantAgreementPage />} />
                 <Route path="/delete-account"  element={<DeleteAccountPage />} />
                 <Route path="/account-deletion" element={<DeleteAccountPage />} />
                 <Route path="/cookies"         element={<CookiePreferencesPage />} />
@@ -351,6 +354,7 @@ export default function App() {
                 <Route path="/admin/translations"  element={<AdminTranslationsPage />} />
                 <Route path="/admin/verifications" element={<AdminVerificationsPage />} />
                 <Route path="/admin/refunds"       element={<AdminRefundsPage />} />
+                <Route path="/admin/payouts"       element={<AdminPayoutsPage />} />
                 <Route path="/admin/deletion-requests" element={<AdminDeletionRequestsPage />} />
                 <Route path="/admin/contact-messages" element={<AdminContactMessagesPage />} />
                 <Route path="/admin/provider-scan" element={<AdminProviderScanPage />} />

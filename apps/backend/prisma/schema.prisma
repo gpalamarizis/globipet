@@ -1822,3 +1822,88 @@ model AdoptionFavorite {
   @@index([user_email], map: "adoption_favorites_user_idx")
   @@map("adoption_favorites")
 }
+
+// ─── Marketplace: έμποροι, αποστολές, αποδόσεις ────────────────────
+
+/// Στοιχεία εμπόρου (πωλητή) — απαιτούνται για να πουλάει: ταυτότητα
+/// πωλητή στη σελίδα προϊόντος, απόδοση χρημάτων (IBAN), DAC7.
+/// ΑΦΜ και IBAN κρυπτογραφημένα στο επίπεδο εφαρμογής.
+model MerchantProfile {
+  id                    String    @id @default(uuid())
+  provider_email        String    @unique
+  entity_type           String    @default("company") @db.VarChar(20)
+  legal_name            String    @db.VarChar(200)
+  trade_name            String?   @db.VarChar(200)
+  vat_number            String
+  tax_office            String?   @db.VarChar(100)
+  gemi_number           String?   @db.VarChar(30)
+  legal_rep_name        String?   @db.VarChar(200)
+  address_street        String    @db.VarChar(200)
+  address_city          String    @db.VarChar(100)
+  address_postal        String    @db.VarChar(20)
+  address_country       String    @default("GR") @db.VarChar(2)
+  support_email         String    @db.VarChar(255)
+  support_phone         String?   @db.VarChar(40)
+  iban                  String
+  account_holder        String    @db.VarChar(200)
+  agreement_version     String?   @db.VarChar(20)
+  agreement_accepted_at DateTime?
+  created_at            DateTime  @default(now())
+  updated_at            DateTime  @updatedAt
+
+  @@map("merchant_profiles")
+}
+
+/// Μία αποστολή ανά έμπορο ανά παραγγελία (δημιουργείται με την πληρωμή).
+model OrderShipment {
+  id              String    @id @default(uuid())
+  order_id        String
+  provider_email  String
+  items           Json
+  subtotal        Float
+  shipping_cost   Float     @default(0)
+  platform_fee    Float     @default(0)
+  provider_payout Float     @default(0)
+  status          String    @default("pending") @db.VarChar(20)
+  carrier         String?   @db.VarChar(40)
+  tracking_number String?   @db.VarChar(80)
+  shipped_at      DateTime?
+  delivered_at    DateTime?
+  created_at      DateTime  @default(now())
+  updated_at      DateTime  @updatedAt
+
+  @@unique([order_id, provider_email])
+  @@index([provider_email, status])
+  @@map("order_shipments")
+}
+
+/// Απόδοση χρημάτων σε έμπορο/πάροχο (τραπεζική μεταφορά που καταχώρησε ο admin).
+model Payout {
+  id             String       @id @default(uuid())
+  provider_email String
+  amount         Float
+  item_count     Int
+  reference      String       @db.VarChar(120)
+  notes          String?
+  paid_at        DateTime
+  created_by     String
+  created_at     DateTime     @default(now())
+  items          PayoutItem[]
+
+  @@index([provider_email, paid_at])
+  @@map("payouts")
+}
+
+/// Κάθε στοιχείο (αποστολή, κράτηση, τηλεϊατρική) αποδίδεται μία μόνο φορά.
+model PayoutItem {
+  id          String @id @default(uuid())
+  payout_id   String
+  source_type String @db.VarChar(20)
+  source_id   String
+  amount      Float
+  payout      Payout @relation(fields: [payout_id], references: [id], onDelete: Cascade)
+
+  @@unique([source_type, source_id])
+  @@index([payout_id])
+  @@map("payout_items")
+}

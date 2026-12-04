@@ -76,6 +76,10 @@ export default function ProviderTabLayout() {
       <Tabs.Screen name="insights" options={{ href: null }} />
       <Tabs.Screen name="translations" options={{ href: null }} />
       <Tabs.Screen name="calendar" options={{ href: null }} />
+      {/* Marketplace: παραγγελίες, αποδόσεις, στοιχεία εμπόρου (από «Περισσότερα»). */}
+      <Tabs.Screen name="orders" options={{ href: null }} />
+      <Tabs.Screen name="payouts" options={{ href: null }} />
+      <Tabs.Screen name="merchant" options={{ href: null }} />
 
       {TABS.map(({ name, titleKey, Icon }) => (
         <Tabs.Screen key={name} name={name}

@@ -59,6 +59,14 @@ const TITLES: Record<string, Row> = {
     el: 'Νέα παραγγελία προϊόντος', en: 'New product order', es: 'Nuevo pedido de producto',
     fr: 'Nouvelle commande de produit', zh: '新产品订单',
   },
+  order_shipped: {
+    el: 'Η παραγγελία σου στάλθηκε', en: 'Your order has shipped', es: 'Tu pedido ha sido enviado',
+    fr: 'Votre commande a été expédiée', zh: '您的订单已发货',
+  },
+  order_delivered: {
+    el: 'Η παραγγελία σου παραδόθηκε', en: 'Your order was delivered', es: 'Tu pedido ha sido entregado',
+    fr: 'Votre commande a été livrée', zh: '您的订单已送达',
+  },
   subscription_new_order: {
     el: 'Νέα παράδοση συνδρομής', en: 'New subscription delivery', es: 'Nueva entrega de suscripción',
     fr: 'Nouvelle livraison d\u2019abonnement', zh: '新的订阅配送',
