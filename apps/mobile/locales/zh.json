@@ -3096,7 +3096,8 @@
       "give": "发布送养",
       "myApplications": "我的申请",
       "favorites": "收藏",
-      "manage": "我的送养信息"
+      "manage": "我的送养信息",
+      "favoritesEmpty": "还没有收藏。点击信息上的爱心即可在此找到。"
     },
     "filters": {
       "search": "搜索名字、品种或城市",
@@ -3582,6 +3583,13 @@
       "cancel": "取消",
       "updated": "订单已更新",
       "refunded": "此订单已退款给客户——请勿发货。",
+      "unavailable": "无货",
+      "unavailableTitle": "无法发出此订单？",
+      "unavailableHint": "系统将自动向客户退还 {{amount}}（商品及您的运费）。该发货将被取消，相关商品库存设为 0。",
+      "unavailableReason": "原因（可选）— GlobiPet 可见",
+      "unavailableConfirm": "确认并退款",
+      "unavailableDone": "已向客户退还 {{amount}}。",
+      "unavailableAdmin": "发货已取消；GlobiPet 将完成退款。",
       "review": "已部分退款——发货前请联系 GlobiPet。"
     },
     "payouts": {
@@ -3621,6 +3629,79 @@
       "perSeller_one": "由 {{count}} 位卖家发货",
       "perSeller_other": "由 {{count}} 位卖家发货——各自分别发货"
     },
+    "returns": {
+      "tab": "退货",
+      "request": "申请退货",
+      "title": "退回商品",
+      "intro": "退回该卖家的整批货物，截止 {{date}}。卖家收到商品后，您将获退 {{amount}}。",
+      "reason": "原因",
+      "details": "说明",
+      "detailsPh": "发生了什么？（选择“其他”时必填）",
+      "submit": "提交申请",
+      "submitted": "您的申请已发送给卖家。",
+      "cancelReq": "取消申请",
+      "deadline": "退货截止 {{date}}",
+      "merchantNote": "卖家备注",
+      "reasons": {
+        "changed_mind": "改变主意（撤回）",
+        "defective": "有缺陷",
+        "damaged": "到货损坏",
+        "wrong_item": "发错商品",
+        "not_as_described": "与描述不符",
+        "other": "其他"
+      },
+      "st": {
+        "requested": "退货申请等待回复",
+        "approved": "退货已批准——请寄回商品",
+        "rejected": "退货被拒绝",
+        "refunded": "已退还 {{amount}}",
+        "refund_pending": "GlobiPet 正在完成退款",
+        "cancelled": "申请已取消"
+      },
+      "merchant": {
+        "empty": "没有退货申请。",
+        "filterOpen": "未处理",
+        "filterAll": "全部",
+        "customer": "客户",
+        "amount": "退款金额",
+        "approve": "批准",
+        "reject": "拒绝",
+        "refund": "已收货——退款",
+        "send": "发送",
+        "approveNote": "退货说明（地址、快递公司）——客户可见",
+        "rejectNote": "拒绝理由（必填）",
+        "confirmRefund": "客户将获退 {{amount}}。继续吗？",
+        "refunded": "已向客户退还 {{amount}}。",
+        "pending": "GlobiPet 将完成退款。",
+        "requestedOn": "申请于 {{date}}",
+        "hold": "申请未结束前，该批货款不会结算。",
+        "st_requested": "新申请",
+        "st_approved": "已批准",
+        "st_rejected": "已拒绝",
+        "st_refunded": "已退款",
+        "st_refund_pending": "处理中",
+        "st_cancelled": "已取消"
+      }
+    },
+    "statement": {
+      "title": "月度对账单",
+      "intro": "供您的会计使用：本月所有销售、预约和远程问诊，含退款、GlobiPet 佣金和净额，以及结算记录。",
+      "month": "月份",
+      "download": "下载文件（Excel/CSV）",
+      "share": "分享文件",
+      "gross": "总额",
+      "refunded": "退款",
+      "commission": "佣金",
+      "net": "您的净收入",
+      "count_one": "{{count}} 笔",
+      "count_other": "{{count}} 笔",
+      "payouts": "本月结算",
+      "empty": "本月无记录。",
+      "dac7Title": "DAC7——卖家数据",
+      "dac7Hint": "每位卖家的年度数据（身份、税号、IBAN、各季度对价及佣金），用于向税务机关提交 DAC7 申报。会计将其转换为税务机关格式。",
+      "dac7Year": "年份",
+      "dac7Download": "下载 DAC7（CSV）"
+    },
     "admin": {
       "title": "商家结算",
       "intro": "GlobiPet 代收货款；您可在此查看扣除佣金后应付给每位商家/服务商的金额，并登记银行转账。",
@@ -3635,6 +3716,62 @@
       "noData": "暂无待结算款项。",
       "history": "记录",
       "copy": "复制"
+    }
+  },
+  "care": {
+    "patients": {
+      "title": "我的病患",
+      "intro": "主人已授权您查看其医疗档案的宠物。",
+      "empty": "目前还没有主人授权您查看其宠物的档案。",
+      "emptyHint": "主人可在“医疗档案 → 访问权限”中使用您的账户邮箱授权。",
+      "search": "按名字、芯片号或主人搜索",
+      "owner": "主人",
+      "microchip": "芯片号",
+      "reason": "原因",
+      "since": "自 {{date}} 起可访问",
+      "until": "{{date}} 到期",
+      "noExpiry": "无到期",
+      "open": "医疗档案",
+      "readOnly": "您以兽医身份查看此档案，仅可阅读。新记录由主人添加。",
+      "patientOf": "病患 · 主人 {{owner}}",
+      "back": "返回病患列表"
+    },
+    "appointments": {
+      "title": "我的预约",
+      "intro": "{{clinic}} 分配给您的预约。",
+      "introNoClinic": "分配给您的预约。",
+      "upcoming": "即将到来",
+      "past": "过往",
+      "empty": "这里没有预约。",
+      "customer": "客户",
+      "pet": "宠物",
+      "notes": "备注",
+      "duration": "{{count}} 分钟",
+      "status": {
+        "pending": "待确认",
+        "confirmed": "已确认",
+        "completed": "已完成",
+        "cancelled": "已取消",
+        "no_show": "未到场",
+        "rejected": "已拒绝"
+      }
+    },
+    "offers": {
+      "title": "我的优惠",
+      "intro": "适用于您的服务商和商店折扣。结账或预约时自动应用。",
+      "personal": "专属优惠",
+      "empty": "目前没有适用于您的有效优惠。",
+      "percent": "−{{value}}%",
+      "amount": "−€{{value}}",
+      "minOrder": "满 €{{amount}} 可用",
+      "until": "截至 {{date}}",
+      "from": "来自：{{name}}",
+      "open": "查看优惠"
+    },
+    "menu": {
+      "patients": "我的病患",
+      "appointments": "我的预约",
+      "offers": "我的优惠"
     }
   }
 }

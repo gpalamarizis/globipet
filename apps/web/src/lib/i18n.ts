@@ -4,6 +4,7 @@ import LanguageDetector from 'i18next-browser-languagedetector'
 import { detectAndApplyGeoLanguage } from './geoLocale'
 import { adoptionI18n } from './i18nAdoption'
 import { marketplaceI18n } from './i18nMarketplace'
+import { careI18n } from './i18nCare'
 
 const el = {
   orgs: {
@@ -22878,11 +22879,11 @@ i18n
   .use(initReactI18next)
   .init({
     resources: {
-      el: { translation: { ...el, adoption: adoptionI18n.el, merchant: marketplaceI18n.el } },
-      en: { translation: { ...en, adoption: adoptionI18n.en, merchant: marketplaceI18n.en } },
-      es: { translation: { ...es, adoption: adoptionI18n.es, merchant: marketplaceI18n.es } },
-      fr: { translation: { ...fr, adoption: adoptionI18n.fr, merchant: marketplaceI18n.fr } },
-      zh: { translation: { ...zh, adoption: adoptionI18n.zh, merchant: marketplaceI18n.zh } },
+      el: { translation: { ...el, adoption: adoptionI18n.el, merchant: marketplaceI18n.el, care: careI18n.el } },
+      en: { translation: { ...en, adoption: adoptionI18n.en, merchant: marketplaceI18n.en, care: careI18n.en } },
+      es: { translation: { ...es, adoption: adoptionI18n.es, merchant: marketplaceI18n.es, care: careI18n.es } },
+      fr: { translation: { ...fr, adoption: adoptionI18n.fr, merchant: marketplaceI18n.fr, care: careI18n.fr } },
+      zh: { translation: { ...zh, adoption: adoptionI18n.zh, merchant: marketplaceI18n.zh, care: careI18n.zh } },
     },
     fallbackLng: 'el',
     defaultNS: 'translation',

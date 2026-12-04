@@ -37,6 +37,7 @@ export default function AdoptionDetailScreen() {
       else await api.post(`/adoption/listings/${l.id}/favorite`, {})
       qc.invalidateQueries({ queryKey: ['adoption-listing', id] })
       qc.invalidateQueries({ queryKey: ['adoption-listings'] })
+      qc.invalidateQueries({ queryKey: ['adoption-favorites'] })
     } catch (e: any) { Alert.alert(t('adoption.common.error'), e?.response?.data?.message || '') }
   }
   const tri = (v: string) => v === 'yes' ? <Check size={icon.sm} color={colors.success} /> : v === 'no' ? <X size={icon.sm} color={colors.danger} /> : <HelpCircle size={icon.sm} color={colors.textLight} />

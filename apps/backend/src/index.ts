@@ -21,6 +21,7 @@ import servicesRoutes from './routes/services.js'
 import bookingsRoutes from './routes/bookings.js'
 import postsRoutes from './routes/posts.js'
 import ordersRoutes from './routes/orders.js'
+import returnsRoutes from './routes/returns.js'
 import cartRoutes from './routes/cart.js'
 import uploadRoutes from './routes/upload.js'
 import eventsRoutes from './routes/events.js'
@@ -57,6 +58,7 @@ import catalogRoutes from './routes/catalog.js'
 import registryRoutes from './routes/registry.js'
 import aiSubscriptionsRoutes from './routes/ai-subscriptions.js'
 import membershipRoutes from './routes/membership.js'
+import { backfillSubscriptionShipments } from './routes/orders.js'
 import { startAiTrialExpiryCron, startAccountDeletionCron, startRetentionCron, startStuckRefundsCron, startUnpaidBookingExpiryCron } from './lib/cron.js'
 import { registerMessageTranslation } from './lib/apiMessages.js'
 import { assertProductionEnv } from './lib/envCheck.js'
@@ -511,6 +513,7 @@ const routes = [
   { prefix: '/api/bookings', handler: bookingsRoutes },
   { prefix: '/api/posts', handler: postsRoutes },
   { prefix: '/api/orders', handler: ordersRoutes },
+  { prefix: '/api/returns', handler: returnsRoutes },
   { prefix: '/api/cart', handler: cartRoutes },
   { prefix: '/api/upload', handler: uploadRoutes },
   { prefix: '/api/events', handler: eventsRoutes },
@@ -637,6 +640,7 @@ startAccountDeletionCron()   // GDPR Άρθρο 17 — εκτέλεση αιτη
 startRetentionCron()         // GDPR Άρθρο 5 §1 ε΄ — επιβολή χρόνων διατήρησης
 startStuckRefundsCron()      // Κολλημένες επιστροφές (`refunding`) — κάθε 15'
 startUnpaidBookingExpiryCron() // Απλήρωτες κρατήσεις: ακύρωση μετά από 2 ώρες ή μετά την ώρα του ραντεβού — κάθε 10'
+void backfillSubscriptionShipments() // Παλιές παραδόσεις συνδρομής τροφής → αποστολή εμπόρου (ιδεμποτικό, μία φορά)
 
 // Health check
 app.get('/health', async () => ({ status: 'ok', timestamp: new Date().toISOString() }))

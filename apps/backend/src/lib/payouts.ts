@@ -1,5 +1,6 @@
 import prisma from './prisma.js'
 import { PAYOUT_HOLD_DAYS, ASSUME_DELIVERED_DAYS } from './merchant.js'
+import { RETURN_OPEN } from './returnRules.js'
 
 /**
  * Καθολικό αποδόσεων: τι οφείλει η GlobiPet σε κάθε έμπορο/πάροχο.
@@ -56,15 +57,26 @@ export async function ledger(providerEmail?: string): Promise<LedgerLine[]> {
     : []
   const payState = new Map(orders.map(o => [o.id, o.payment_status]))
 
+  // Ανοιχτό αίτημα επιστροφής (routes/returns): η αποστολή μένει σε αναμονή.
+  const openReturns = shipments.length
+    ? new Set((await prisma.returnRequest.findMany({
+        where: { shipment_id: { in: shipments.map(s => s.id) }, status: { in: RETURN_OPEN } },
+        select: { shipment_id: true },
+      })).map(r => r.shipment_id))
+    : new Set<string>()
+
   const out: LedgerLine[] = []
   for (const s of shipments) {
     if (done.has(`shipment:${s.id}`)) continue
+    // Μηδενισμένη από επιστροφή (μη διαθέσιμο / υπαναχώρηση): τίποτα προς απόδοση.
+    if (!(Number(s.provider_payout) > 0.005)) continue
     const ps = payState.get(s.order_id)
     if (ps === 'refunded' || ps === 'unpaid' || !ps) continue
     const delivered = s.delivered_at?.getTime()
       ?? (s.shipped_at ? s.shipped_at.getTime() + ASSUME_DELIVERED_DAYS * DAY : null)
     const availableAt = delivered != null ? delivered + PAYOUT_HOLD_DAYS * DAY : null
     const state: LedgerLine['state'] = ps !== 'paid' ? 'review'
+      : openReturns.has(s.id) ? 'held'
       : availableAt != null && availableAt <= now ? 'eligible' : 'held'
     out.push({
       source_type: 'shipment', source_id: s.id, provider_email: s.provider_email,

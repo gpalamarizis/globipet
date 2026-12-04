@@ -20,7 +20,7 @@ function sanitizeMedicalUpdate(body: any) {
  * πρόσβασης», αλλά κανένας έλεγχος δεν κοιτούσε το expires_at: η πρόσβαση
  * ίσχυε για πάντα. Χωρίς λήξη (null) = μέχρι ανάκληση, όπως πριν.
  */
-function accessNotExpired() {
+export function accessNotExpired() {
   return { OR: [{ expires_at: null }, { expires_at: { gt: new Date() } }] }
 }
 

@@ -3096,7 +3096,8 @@
       "give": "Rehome an animal",
       "myApplications": "My applications",
       "favorites": "Favourites",
-      "manage": "My listings"
+      "manage": "My listings",
+      "favoritesEmpty": "No favourites yet. Tap the heart on a listing to find it here."
     },
     "filters": {
       "search": "Search name, breed or city",
@@ -3582,6 +3583,13 @@
       "cancel": "Cancel",
       "updated": "Order updated",
       "refunded": "This order was refunded to the customer — do not ship it.",
+      "unavailable": "Unavailable",
+      "unavailableTitle": "Can’t ship this order?",
+      "unavailableHint": "The customer is automatically refunded {{amount}} (products and your shipping). The shipment is cancelled and its products are set to 0 stock.",
+      "unavailableReason": "Reason (optional) — seen by GlobiPet",
+      "unavailableConfirm": "Confirm and refund",
+      "unavailableDone": "{{amount}} refunded to the customer.",
+      "unavailableAdmin": "The shipment was cancelled; GlobiPet will complete the refund.",
       "review": "A partial refund was made — contact GlobiPet before shipping."
     },
     "payouts": {
@@ -3621,6 +3629,79 @@
       "perSeller_one": "Shipped by {{count}} seller",
       "perSeller_other": "Shipped by {{count}} sellers — each ships separately"
     },
+    "returns": {
+      "tab": "Returns",
+      "request": "Request a return",
+      "title": "Return products",
+      "intro": "The whole shipment from this seller is returned, until {{date}}. You get {{amount}} back once the seller receives the products.",
+      "reason": "Reason",
+      "details": "Description",
+      "detailsPh": "What happened? (required for “Other”)",
+      "submit": "Submit request",
+      "submitted": "Your request was sent to the seller.",
+      "cancelReq": "Cancel request",
+      "deadline": "Return by {{date}}",
+      "merchantNote": "Seller note",
+      "reasons": {
+        "changed_mind": "Changed my mind (withdrawal)",
+        "defective": "Defective",
+        "damaged": "Arrived damaged",
+        "wrong_item": "Wrong item",
+        "not_as_described": "Not as described",
+        "other": "Other"
+      },
+      "st": {
+        "requested": "Return request awaiting reply",
+        "approved": "Return approved — send the products back",
+        "rejected": "Return declined",
+        "refunded": "{{amount}} refunded",
+        "refund_pending": "GlobiPet is completing the refund",
+        "cancelled": "Request cancelled"
+      },
+      "merchant": {
+        "empty": "No return requests.",
+        "filterOpen": "Open",
+        "filterAll": "All",
+        "customer": "Customer",
+        "amount": "Refund amount",
+        "approve": "Approve",
+        "reject": "Decline",
+        "refund": "Received — refund",
+        "send": "Send",
+        "approveNote": "Return instructions (address, carrier) — shown to the customer",
+        "rejectNote": "Reason for declining (required)",
+        "confirmRefund": "The customer will get {{amount}} back. Continue?",
+        "refunded": "{{amount}} refunded to the customer.",
+        "pending": "GlobiPet will complete the refund.",
+        "requestedOn": "Requested {{date}}",
+        "hold": "While a request is open, the shipment is not paid out.",
+        "st_requested": "New",
+        "st_approved": "Approved",
+        "st_rejected": "Declined",
+        "st_refunded": "Refunded",
+        "st_refund_pending": "In progress",
+        "st_cancelled": "Cancelled"
+      }
+    },
+    "statement": {
+      "title": "Monthly statement",
+      "intro": "For your accountant: every sale, booking and telehealth session of the month, with refunds, GlobiPet commission and net amount, plus the payouts.",
+      "month": "Month",
+      "download": "Download file (Excel/CSV)",
+      "share": "Share file",
+      "gross": "Gross",
+      "refunded": "Refunds",
+      "commission": "Commission",
+      "net": "Net to you",
+      "count_one": "{{count}} entry",
+      "count_other": "{{count}} entries",
+      "payouts": "Payouts this month",
+      "empty": "No activity this month.",
+      "dac7Title": "DAC7 — seller data",
+      "dac7Hint": "Yearly data per seller (identity, VAT number, IBAN, consideration and fees per quarter) for the DAC7 return to the tax authority. Your accountant maps it to the authority’s format.",
+      "dac7Year": "Year",
+      "dac7Download": "Download DAC7 (CSV)"
+    },
     "admin": {
       "title": "Merchant payouts",
       "intro": "GlobiPet collects the payments; here you see what is owed to each merchant/provider after commission and record the bank transfer.",
@@ -3635,6 +3716,62 @@
       "noData": "Nothing to pay out.",
       "history": "History",
       "copy": "Copy"
+    }
+  },
+  "care": {
+    "patients": {
+      "title": "My patients",
+      "intro": "Pets whose owners have given you access to their medical record.",
+      "empty": "No owner has given you access to their pet’s record yet.",
+      "emptyHint": "Owners grant access from Medical record → Access, using your account email.",
+      "search": "Search by name, microchip or owner",
+      "owner": "Owner",
+      "microchip": "Microchip",
+      "reason": "Reason",
+      "since": "Access since {{date}}",
+      "until": "Expires {{date}}",
+      "noExpiry": "No expiry",
+      "open": "Medical record",
+      "readOnly": "You are viewing this record as a vet, read-only. The owner adds new entries.",
+      "patientOf": "Patient · owner {{owner}}",
+      "back": "Back to patients"
+    },
+    "appointments": {
+      "title": "My appointments",
+      "intro": "Appointments assigned to you by {{clinic}}.",
+      "introNoClinic": "Appointments assigned to you.",
+      "upcoming": "Upcoming",
+      "past": "Past",
+      "empty": "You have no appointments here.",
+      "customer": "Customer",
+      "pet": "Pet",
+      "notes": "Notes",
+      "duration": "{{count}} min",
+      "status": {
+        "pending": "Pending",
+        "confirmed": "Confirmed",
+        "completed": "Completed",
+        "cancelled": "Cancelled",
+        "no_show": "No-show",
+        "rejected": "Rejected"
+      }
+    },
+    "offers": {
+      "title": "My offers",
+      "intro": "Discounts from providers and shops that apply to you. The discount is applied automatically at checkout or when booking.",
+      "personal": "Just for you",
+      "empty": "There are no active offers for you right now.",
+      "percent": "−{{value}}%",
+      "amount": "−€{{value}}",
+      "minOrder": "On purchases from €{{amount}}",
+      "until": "Until {{date}}",
+      "from": "From: {{name}}",
+      "open": "See the offer"
+    },
+    "menu": {
+      "patients": "My patients",
+      "appointments": "My appointments",
+      "offers": "My offers"
     }
   }
 }

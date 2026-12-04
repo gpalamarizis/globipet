@@ -3096,7 +3096,8 @@
       "give": "Proposer à l’adoption",
       "myApplications": "Mes demandes",
       "favorites": "Favoris",
-      "manage": "Mes annonces"
+      "manage": "Mes annonces",
+      "favoritesEmpty": "Pas encore de favoris. Touchez le cœur d’une annonce pour la retrouver ici."
     },
     "filters": {
       "search": "Rechercher un nom, une race ou une ville",
@@ -3582,6 +3583,13 @@
       "cancel": "Annuler",
       "updated": "Commande mise à jour",
       "refunded": "Cette commande a été remboursée au client — ne l’expédiez pas.",
+      "unavailable": "Indisponible",
+      "unavailableTitle": "Vous ne pouvez pas expédier cette commande ?",
+      "unavailableHint": "Le client est remboursé automatiquement de {{amount}} (produits et vos frais de port). L’envoi est annulé et ses produits passent à un stock de 0.",
+      "unavailableReason": "Motif (facultatif) — visible par GlobiPet",
+      "unavailableConfirm": "Confirmer et rembourser",
+      "unavailableDone": "{{amount}} remboursés au client.",
+      "unavailableAdmin": "L’envoi a été annulé ; GlobiPet finalisera le remboursement.",
       "review": "Un remboursement partiel a été effectué — contactez GlobiPet avant l’expédition."
     },
     "payouts": {
@@ -3621,6 +3629,79 @@
       "perSeller_one": "Expédié par {{count}} vendeur",
       "perSeller_other": "Expédié par {{count}} vendeurs — chacun expédie séparément"
     },
+    "returns": {
+      "tab": "Retours",
+      "request": "Demander un retour",
+      "title": "Retourner des produits",
+      "intro": "L’envoi complet de ce vendeur est retourné, jusqu’au {{date}}. Vous êtes remboursé de {{amount}} dès que le vendeur reçoit les produits.",
+      "reason": "Motif",
+      "details": "Description",
+      "detailsPh": "Que s’est-il passé ? (obligatoire pour « Autre »)",
+      "submit": "Envoyer la demande",
+      "submitted": "Votre demande a été envoyée au vendeur.",
+      "cancelReq": "Annuler la demande",
+      "deadline": "Retour jusqu’au {{date}}",
+      "merchantNote": "Note du vendeur",
+      "reasons": {
+        "changed_mind": "J’ai changé d’avis (rétractation)",
+        "defective": "Défectueux",
+        "damaged": "Arrivé endommagé",
+        "wrong_item": "Mauvais article",
+        "not_as_described": "Non conforme à la description",
+        "other": "Autre"
+      },
+      "st": {
+        "requested": "Demande de retour en attente de réponse",
+        "approved": "Retour accepté — renvoyez les produits",
+        "rejected": "Retour refusé",
+        "refunded": "{{amount}} remboursés",
+        "refund_pending": "GlobiPet finalise le remboursement",
+        "cancelled": "Demande annulée"
+      },
+      "merchant": {
+        "empty": "Aucune demande de retour.",
+        "filterOpen": "Ouvertes",
+        "filterAll": "Toutes",
+        "customer": "Client",
+        "amount": "Montant remboursé",
+        "approve": "Accepter",
+        "reject": "Refuser",
+        "refund": "Reçu — rembourser",
+        "send": "Envoyer",
+        "approveNote": "Instructions de retour (adresse, transporteur) — visibles par le client",
+        "rejectNote": "Motif du refus (obligatoire)",
+        "confirmRefund": "Le client sera remboursé de {{amount}}. Continuer ?",
+        "refunded": "{{amount}} remboursés au client.",
+        "pending": "GlobiPet finalisera le remboursement.",
+        "requestedOn": "Demandé le {{date}}",
+        "hold": "Tant qu’une demande est ouverte, l’envoi n’est pas reversé.",
+        "st_requested": "Nouvelle",
+        "st_approved": "Acceptée",
+        "st_rejected": "Refusée",
+        "st_refunded": "Remboursée",
+        "st_refund_pending": "En cours",
+        "st_cancelled": "Annulée"
+      }
+    },
+    "statement": {
+      "title": "Relevé mensuel",
+      "intro": "Pour votre comptable : toutes les ventes, réservations et téléconsultations du mois, avec remboursements, commission GlobiPet et montant net, ainsi que les reversements.",
+      "month": "Mois",
+      "download": "Télécharger le fichier (Excel/CSV)",
+      "share": "Partager le fichier",
+      "gross": "Brut",
+      "refunded": "Remboursements",
+      "commission": "Commission",
+      "net": "Net pour vous",
+      "count_one": "{{count}} opération",
+      "count_other": "{{count}} opérations",
+      "payouts": "Reversements du mois",
+      "empty": "Aucune opération ce mois-ci.",
+      "dac7Title": "DAC7 — données des vendeurs",
+      "dac7Hint": "Données annuelles par vendeur (identité, numéro fiscal, IBAN, contrepartie et commissions par trimestre) pour la déclaration DAC7. Votre comptable les reporte au format de l’administration fiscale.",
+      "dac7Year": "Année",
+      "dac7Download": "Télécharger DAC7 (CSV)"
+    },
     "admin": {
       "title": "Reversements aux vendeurs",
       "intro": "GlobiPet encaisse les paiements ; vous voyez ici ce qui est dû à chaque vendeur/prestataire après commission et enregistrez le virement.",
@@ -3635,6 +3716,62 @@
       "noData": "Rien à reverser.",
       "history": "Historique",
       "copy": "Copier"
+    }
+  },
+  "care": {
+    "patients": {
+      "title": "Mes patients",
+      "intro": "Animaux dont les propriétaires vous ont donné accès au dossier médical.",
+      "empty": "Aucun propriétaire ne vous a encore donné accès au dossier de son animal.",
+      "emptyHint": "Le propriétaire donne l’accès depuis Dossier médical → Accès, avec l’e-mail de votre compte.",
+      "search": "Rechercher par nom, puce ou propriétaire",
+      "owner": "Propriétaire",
+      "microchip": "Puce électronique",
+      "reason": "Motif",
+      "since": "Accès depuis le {{date}}",
+      "until": "Expire le {{date}}",
+      "noExpiry": "Sans expiration",
+      "open": "Dossier médical",
+      "readOnly": "Vous consultez ce dossier en tant que vétérinaire, en lecture seule. Le propriétaire ajoute les nouvelles entrées.",
+      "patientOf": "Patient · propriétaire {{owner}}",
+      "back": "Retour aux patients"
+    },
+    "appointments": {
+      "title": "Mes rendez-vous",
+      "intro": "Rendez-vous qui vous ont été attribués par {{clinic}}.",
+      "introNoClinic": "Rendez-vous qui vous ont été attribués.",
+      "upcoming": "À venir",
+      "past": "Passés",
+      "empty": "Vous n’avez aucun rendez-vous ici.",
+      "customer": "Client",
+      "pet": "Animal",
+      "notes": "Notes",
+      "duration": "{{count}} min",
+      "status": {
+        "pending": "En attente",
+        "confirmed": "Confirmé",
+        "completed": "Terminé",
+        "cancelled": "Annulé",
+        "no_show": "Absent",
+        "rejected": "Refusé"
+      }
+    },
+    "offers": {
+      "title": "Mes offres",
+      "intro": "Remises des prestataires et boutiques qui s’appliquent à vous. La remise est appliquée automatiquement au paiement ou à la réservation.",
+      "personal": "Rien que pour vous",
+      "empty": "Aucune offre active pour vous pour le moment.",
+      "percent": "−{{value}} %",
+      "amount": "−{{value}} €",
+      "minOrder": "Dès {{amount}} € d’achat",
+      "until": "Jusqu’au {{date}}",
+      "from": "De : {{name}}",
+      "open": "Voir l’offre"
+    },
+    "menu": {
+      "patients": "Mes patients",
+      "appointments": "Mes rendez-vous",
+      "offers": "Mes offres"
     }
   }
 }

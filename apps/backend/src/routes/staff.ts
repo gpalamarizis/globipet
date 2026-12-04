@@ -4,6 +4,7 @@ import { audit, auditSystem } from '../lib/audit.js'
 import { langOfUser, notifyTitle, notifyMsg } from '../lib/notifyText.js'
 import { sendPushToUser } from '../lib/push.js'
 import { broadcastToUser } from './notifications.js'
+import { providerEmailIs, accessNotExpired } from './passport.js'
 
 /**
  * Γιατροί / επαγγελματικό προσωπικό παρόχων
@@ -287,6 +288,23 @@ const staffRoutes: FastifyPluginAsync = async (app) => {
       await notify(staff.provider_email, 'staff_invitation_declined',
         (l) => notifyMsg.staffInvitationAnswered(l, staff.full_name, false), 'staff_invitation_declined', '/provider/staff')
       return { success: true }
+    })
+
+    // ── ΧΩΡΟΙ ΕΡΓΑΣΙΑΣ ΤΟΥ ΧΡΗΣΤΗ (μενού web/κινητού) ─────────────────
+    // Μία κλήση για το αν εμφανίζονται «Ασθενείς μου» (κοινόχρηστοι φάκελοι
+    // με ενεργή πρόσβαση) και «Τα ραντεβού μου» (μέλος προσωπικού κλινικής).
+    secured.get('/me/work', async (req: any) => {
+      const { id, email } = req.user as any
+      const [rec, patients] = await Promise.all([
+        (prisma as any).providerStaff.findFirst({ where: { user_id: id }, select: { service_id: true } }),
+        prisma.petPassportAccess.count({
+          where: { provider_email: providerEmailIs(email), status: 'approved', ...accessNotExpired() },
+        }),
+      ])
+      const clinic = rec
+        ? await prisma.service.findUnique({ where: { id: rec.service_id }, select: { provider_name: true } })
+        : null
+      return { data: { patients, staff: !!rec, clinic: clinic?.provider_name ?? null } }
     })
 
     // ── Ο ΓΙΑΤΡΟΣ ──────────────────────────────────────────────────────

@@ -1,13 +1,14 @@
 import { useMemo, useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { Wallet, Copy, ChevronDown, ChevronUp } from 'lucide-react'
+import { Wallet, Copy, ChevronDown, ChevronUp, Download } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { fmtDateShort } from '@/lib/dates'
 import LoadingSpinner from '@/components/ui/LoadingSpinner'
 import { money } from '@/components/features/merchant/useMerchant'
+import { downloadFile } from '@/components/features/merchant/MonthlyStatement'
 
 /**
  * Αποδόσεις σε εμπόρους/παρόχους (GET/POST /admin/payouts).
@@ -59,12 +60,42 @@ export default function AdminPayoutsPage() {
   }
   const copy = (v: string) => { navigator.clipboard?.writeText(v).then(() => toast.success(t('merchant.admin.copy'))) }
   const stateBadge: Record<string, string> = { eligible: 'badge-green', held: 'badge-orange', review: 'badge-red' }
+  // DAC7: προεπιλογή το προηγούμενο έτος (η δήλωση υποβάλλεται έως τέλη Ιανουαρίου).
+  const nowYear = new Date().getFullYear()
+  const dac7Years = [nowYear - 1, nowYear, nowYear - 2].filter(y => y >= 2024).sort((a, b) => b - a)
+  const [dac7Year, setDac7Year] = useState(nowYear - 1)
+  const [dac7Busy, setDac7Busy] = useState(false)
 
   return (
     <div className="page-container py-8 space-y-6">
       <div>
         <h1 className="text-2xl font-display font-bold text-gray-900 dark:text-white flex items-center gap-2"><Wallet size={22} />{t('merchant.admin.title')}</h1>
         <p className="text-sm text-gray-500 mt-1 max-w-3xl">{t('merchant.admin.intro')}</p>
+      </div>
+
+      {/* DAC7: ετήσια δεδομένα πωλητών για την ΑΑΔΕ (GET /admin/payouts/dac7). */}
+      <div className="card p-5 flex items-end justify-between gap-4 flex-wrap">
+        <div className="min-w-0 max-w-2xl">
+          <h2 className="font-semibold text-gray-900 dark:text-white">{t('merchant.statement.dac7Title')}</h2>
+          <p className="text-sm text-gray-500 mt-1">{t('merchant.statement.dac7Hint')}</p>
+        </div>
+        <div className="flex items-end gap-2">
+          <label className="text-xs font-medium text-gray-500">
+            <span className="block mb-1">{t('merchant.statement.dac7Year')}</span>
+            <select className="input h-10 py-0" value={dac7Year} onChange={e => setDac7Year(Number(e.target.value))}>
+              {dac7Years.map(y => <option key={y} value={y}>{y}</option>)}
+            </select>
+          </label>
+          <button className="btn-secondary h-10 py-0 px-3 text-sm inline-flex items-center gap-1.5 disabled:opacity-60" disabled={dac7Busy}
+            onClick={async () => {
+              setDac7Busy(true)
+              try { await downloadFile('/admin/payouts/dac7', { year: dac7Year, format: 'csv' }, `globipet-dac7-${dac7Year}.csv`) }
+              catch (e: any) { toast.error(e?.message || t('common.error')) }
+              finally { setDac7Busy(false) }
+            }}>
+            <Download size={15} />{t('merchant.statement.dac7Download')}
+          </button>
+        </div>
       </div>
 
       {isLoading ? <div className="py-12 flex justify-center"><LoadingSpinner /></div>

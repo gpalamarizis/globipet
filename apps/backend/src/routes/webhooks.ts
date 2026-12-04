@@ -9,6 +9,28 @@ import { sendPushToUser } from '../lib/push.js'
 import { serverError } from '../lib/errors.js'
 import { auditSystem } from '../lib/audit.js'
 import { awardForStripeInvoice, revokeStripeInvoice } from '../lib/loyalty.js'
+import { createShipments, encryptAddress } from './orders.js'
+
+/**
+ * Διεύθυνση παράδοσης συνδρομής τροφής, στη μορφή της παραγγελίας
+ * καταστήματος (full_name, phone, street, city, postal_code, country).
+ * Πηγή: invoice.customer_shipping (αντίγραφο του customer.shipping του Stripe).
+ * Συνδρομές από πριν συλλέγεται διεύθυνση: μόνο όνομα/τηλέφωνο, και ο έμπορος
+ * βλέπει κενή διεύθυνση — ο διαχειριστής ενημερώνεται από το audit.
+ */
+function subscriptionShippingAddress(invoice: any, user: { full_name?: string | null; phone?: string | null }) {
+  const sh = invoice?.customer_shipping
+  const a = sh?.address ?? {}
+  const street = [a.line1, a.line2].filter(Boolean).join(', ')
+  return {
+    full_name: sh?.name || invoice?.customer_name || user.full_name || '',
+    phone: sh?.phone || invoice?.customer_phone || user.phone || '',
+    street,
+    city: a.city || '',
+    postal_code: a.postal_code || '',
+    country: a.country || '',
+  }
+}
 import {
   AI_SUB_ACTIVATED_ACTION, currentAiStripeSubscriptionId, otherLiveAiSubscriptions, cancelStripeSubscription,
   refundLatestPaidInvoice, refundStripeInvoice, type StripeErrorOut,
@@ -606,7 +628,15 @@ const webhooksRoutes: FastifyPluginAsync = async (app) => {
                   total_amount: productSub.monthly_price,
                   status: 'processing',
                   payment_status: 'paid',
-                  shipping_address: {},
+                  // Η διεύθυνση από το τιμολόγιο (συλλέγεται στο checkout της
+                  // συνδρομής), κρυπτογραφημένη όπως κάθε παραγγελίας. Τα
+                  // μεταφορικά περιλαμβάνονται στη μηνιαία τιμή (0 στον έμπορο).
+                  shipping_address: encryptAddress({
+                    ...subscriptionShippingAddress(invoice, productSub.user),
+                    shipping_method: 'subscription',
+                    shipping_cost: 0,
+                    ...(providerEmail ? { shipping_by_seller: { [providerEmail]: 0 } } : {}),
+                  }),
                   payment_method: 'stripe_subscription',
                   payment_intent: invoice.id,
                   platform_fee_amount: providerEmail ? platformFee : null,
@@ -645,7 +675,12 @@ const webhooksRoutes: FastifyPluginAsync = async (app) => {
                   `Invoice paid ${paidNow.toFixed(2)} but the subscription price is ${productSub.monthly_price.toFixed(2)} — check`,
                   { amount_paid: paidNow, expected: productSub.monthly_price })
               }
-              return { kind: 'delivered' as const, productSub, deliveryNumber, isFinalDelivery, providerEmail, providerPayout }
+              if (!(invoice as any).customer_shipping?.address?.line1) {
+                await sysAudit('subscription_delivery_no_address',
+                  'Subscription delivery order has no shipping address — contact the customer and give the merchant the address',
+                  { provider_email: providerEmail })
+              }
+              return { kind: 'delivered' as const, productSub, deliveryNumber, isFinalDelivery, providerEmail, providerPayout, deliveryOrder }
             })
 
             if (result.kind === 'duplicate') {
@@ -676,7 +711,11 @@ const webhooksRoutes: FastifyPluginAsync = async (app) => {
               break
             }
 
-            const { productSub, deliveryNumber, isFinalDelivery, providerEmail, providerPayout } = result
+            const { productSub, deliveryNumber, isFinalDelivery, providerEmail, providerPayout, deliveryOrder } = result
+            // Αποστολή στον έμπορο: εμφανίζεται στις «Παραγγελίες» του και
+            // μετρά στις αποδόσεις (lib/payouts), όπως κάθε παραγγελία καταστήματος.
+            // Ιδεμποτικό· δεν πετάει.
+            await createShipments(deliveryOrder)
             await awardForStripeInvoice(invoice.id, invoice.amount_paid, { email: productSub.user.email }) // πόντοι επιβράβευσης (lib/loyalty — ιδεμποτικό ανά τιμολόγιο, δεν πετάει)
 
             if (isFinalDelivery && productSub.stripe_subscription_id) {

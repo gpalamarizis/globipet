@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils'
 import { fmtDateShort } from '@/lib/dates'
 import LoadingSpinner from '@/components/ui/LoadingSpinner'
 import { money } from './useMerchant'
+import MonthlyStatement from './MonthlyStatement'
 
 /** Τι οφείλεται στον πάροχο/έμπορο και τι έχει αποδοθεί (GET /provider/payouts). */
 export default function ProviderPayoutsTab() {
@@ -38,6 +39,8 @@ export default function ProviderPayoutsTab() {
         ))}
       </div>
       <p className="text-sm text-gray-500">{t('merchant.payouts.holdNote', { days: data.hold_days })}</p>
+
+      <MonthlyStatement />
 
       <div className="card p-5">
         <h3 className="font-semibold text-gray-900 dark:text-white mb-3">{t('merchant.payouts.pending')}</h3>

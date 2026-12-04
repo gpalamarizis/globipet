@@ -334,7 +334,7 @@ export default function PassportScreen() {
   const qc = useQueryClient()
   const { t, i18n } = useTranslation()
   const router = useRouter()
-  const { isAuthenticated } = useAuthStore()
+  const { isAuthenticated, user } = useAuthStore()
   // Από την καρτέλα κατοικιδίου ο φάκελος ανοίγει κατευθείαν στο ζώο
   // (όπως στο web, όπου η σελίδα του ζώου δείχνει τον φάκελό του).
   const params = useLocalSearchParams<{ petId?: string }>()
@@ -480,6 +480,10 @@ export default function PassportScreen() {
   )
 
   const pet = data?.pet
+  // Ζώο άλλου ιδιοκτήτη (κτηνίατρος με πρόσβαση, «Ασθενείς μου»): ανάγνωση
+  // μόνο — ο server δέχεται εγγραφές μόνο από τον ιδιοκτήτη. Ίδιο με το web.
+  const readOnly = !!pet && !!user && pet.owner_email !== user.email
+  const visibleTabs = readOnly ? TABS.filter(x => x.id !== 'access') : TABS
   const spec = TABS.find(x => x.id === tab)!
   const records: any[] = spec.data ? (data?.[spec.data] ?? []) : []
 
@@ -594,7 +598,7 @@ export default function PassportScreen() {
         {/* Καρτέλες σε πλέγμα: δεκαέξι δεν χωρούν σε σειρά, και η οριζόντια
             κύλιση έκρυβε τις μισές. */}
         <View style={s.tabs}>
-          {TABS.map(tb => {
+          {visibleTabs.map(tb => {
             const on = tab === tb.id
             const count = tb.data ? (data?.[tb.data] ?? []).length : 0
             return (
@@ -614,7 +618,13 @@ export default function PassportScreen() {
 
         {/* Προσθήκη: μόνο όπου η κατηγορία γράφεται. Ταυτότητα, γενεαλογία
             και πρόσβαση δεν είναι λίστες εγγραφών. */}
-        {tab === 'pedigree' && (
+        {readOnly && (
+          <View style={s.roBox}>
+            <Text style={s.roTitle}>{t('care.patients.patientOf', { owner: pet?.owner_email })}</Text>
+            <Text style={s.roTxt}>{t('care.patients.readOnly')}</Text>
+          </View>
+        )}
+        {tab === 'pedigree' && !readOnly && (
           <Button label={t('common.edit')}
             icon={<Pencil size={18} color={colors.textOnDark} />}
             onPress={() => {
@@ -632,7 +642,7 @@ export default function PassportScreen() {
         )}
 
         {tab === 'access' && <Text style={s.intro}>{t('passport.acc_accessInfo')}</Text>}
-        {!!spec.api && (
+        {!!spec.api && !readOnly && (
           <Button label={tab === 'access' ? t('passport.acc_grantAccess') : t('passport.addRecord')}
             icon={<Plus size={18} color={colors.textOnDark} />}
             onPress={() => { setForm(spec.defaults?.() ?? {}); setVtTouched(false); setAdding(true) }} full />
@@ -725,7 +735,7 @@ export default function PassportScreen() {
                           {optLabel(spec.title ?? 'title', r[spec.title ?? 'title']) ?? t(spec.labelKey)}
                         </Text>
                         {badgeFor(r)}
-                        {!!spec.api && !!r.id && (spec.id !== 'access' || r.status === 'approved') && (
+                        {!!spec.api && !readOnly && !!r.id && (spec.id !== 'access' || r.status === 'approved') && (
                           <TouchableOpacity onPress={() => confirmDelete(r)} hitSlop={8}>
                             <Trash2 size={15} color={colors.danger} />
                           </TouchableOpacity>
@@ -863,6 +873,9 @@ export default function PassportScreen() {
 }
 
 const s = StyleSheet.create({
+  roBox: { backgroundColor: colors.infoBg, borderRadius: radius.lg, padding: space.md, marginBottom: space.md },
+  roTitle: { ...type.caption, fontWeight: weight.semibold, color: colors.navy },
+  roTxt: { ...type.caption, color: colors.navySoft, marginTop: 2 },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' },
   sheet: { backgroundColor: colors.surface, padding: space.lg, gap: space.md, borderTopLeftRadius: radius.xxl, borderTopRightRadius: radius.xxl, maxHeight: '88%' },
   sheetHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

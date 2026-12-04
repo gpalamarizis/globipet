@@ -1907,3 +1907,29 @@ model PayoutItem {
   @@index([payout_id])
   @@map("payout_items")
 }
+
+/// Υπαναχώρηση / επιστροφή προϊόντος (marketplace): αίτημα πελάτη για ΜΙΑ
+/// αποστολή εμπόρου, μέσα σε 14 ημέρες από την παράδοση.
+/// requested → approved (ο πελάτης στέλνει πίσω) → refunded (ο έμπορος την παρέλαβε
+/// και έγινε επιστροφή χρημάτων) · ή rejected · ή cancelled (από τον πελάτη).
+model ReturnRequest {
+  id             String    @id @default(uuid())
+  order_id       String
+  shipment_id    String
+  user_email     String
+  provider_email String
+  reason         String    @db.VarChar(40)
+  details        String?
+  status         String    @default("requested") @db.VarChar(20)
+  merchant_note  String?
+  refund_amount  Float?
+  decided_at     DateTime?
+  refunded_at    DateTime?
+  created_at     DateTime  @default(now())
+  updated_at     DateTime  @updatedAt
+
+  @@index([shipment_id])
+  @@index([provider_email, status])
+  @@index([user_email])
+  @@map("return_requests")
+}

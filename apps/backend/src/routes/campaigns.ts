@@ -5,6 +5,29 @@ import { bestDiscount, bookingBasePrice } from '../lib/campaignDiscount.js'
 import { effectivePrice } from '../lib/price.js'
 import { shippingQuote } from '../lib/shipping.js'
 import { createHash } from 'node:crypto'
+import { langOfUser, notifyTitle } from '../lib/notifyText.js'
+import { broadcastToUser } from './notifications.js'
+
+/** Ειδοποίηση «Νέα προσφορά για σένα» στα νέα μέλη του κοινού μιας ενεργής καμπάνιας. Δεν πετάει. */
+async function notifyNewAudience(campaignId: string, emails: string[]) {
+  try {
+    if (!emails.length) return
+    const rows = await prisma.$queryRaw<any[]>`
+      SELECT title, discount_type FROM campaigns
+       WHERE id = ${campaignId} AND is_active AND now() BETWEEN starts_at AND ends_at`
+    if (!rows.length || !rows[0].discount_type) return
+    const users = await prisma.user.findMany({ where: { email: { in: emails.slice(0, 5000) } }, select: { email: true } })
+    for (const u of users) {
+      const lang = await langOfUser(u.email)
+      const notification = await prisma.notification.create({
+        data: { user_email: u.email, title: notifyTitle('offer_for_you', lang), message: String(rows[0].title).slice(0, 200), type: 'offer_for_you', link: '/my-offers' },
+      })
+      broadcastToUser(u.email, { type: 'notification', notification })
+    }
+  } catch (err: any) {
+    console.error('[campaigns] audience notify failed', err?.message)
+  }
+}
 
 /**
  * Καμπάνιες — εκπτώσεις, προβολές, στοχευμένο κοινό.
@@ -221,7 +244,41 @@ const campaignRoutes: FastifyPluginAsync = async (app) => {
                             WHERE a.campaign_id = c.id AND a.customer_email = ${email}))
          ORDER BY personal DESC, c.ends_at
          LIMIT 50`
-      return { data: rows }
+      // Για την οθόνη «Οι προσφορές μου» (web + κινητό): ποιος κάνει την
+      // προσφορά και πού ισχύει — υπηρεσία του παρόχου, ή το προϊόν στο οποίο
+      // στοχεύει, αλλιώς το κατάστημα.
+      const ids = rows.map(r => r.id)
+      const owners = [...new Set(rows.map(r => r.owner_email))]
+      const [targets, services, users] = ids.length ? await Promise.all([
+        prisma.campaign_targets.findMany({ where: { campaign_id: { in: ids } }, select: { campaign_id: true, target_type: true, target_id: true } }),
+        prisma.service.findMany({
+          where: { provider_email: { in: owners }, is_active: true },
+          select: { id: true, provider_email: true, provider_name: true }, orderBy: { created_at: 'asc' },
+        }),
+        prisma.user.findMany({ where: { email: { in: owners } }, select: { email: true, full_name: true } }),
+      ]) : [[], [], []] as any
+      const svcBy = new Map<string, any>()
+      for (const sv of services) if (!svcBy.has(sv.provider_email)) svcBy.set(sv.provider_email, sv)
+      const nameBy = new Map(users.map((u: any) => [u.email, u.full_name]))
+      const data = rows.map(r => {
+        const ts = targets.filter((x: any) => x.campaign_id === r.id)
+        const sv = svcBy.get(r.owner_email)
+        const product = ts.find((x: any) => x.target_type === 'product' && x.target_id)
+        const service = ts.find((x: any) => x.target_type === 'service' && x.target_id)
+        const link = product ? { type: 'product', id: product.target_id }
+          : service ? { type: 'service', id: service.target_id }
+          : sv ? { type: 'service', id: sv.id }
+          : ts.some((x: any) => String(x.target_type).startsWith('all_product')) ? { type: 'marketplace', id: null }
+          : null
+        const { owner_email, ...pub } = r
+        return {
+          ...pub,
+          personal: !!r.personal,
+          provider_name: sv?.provider_name || nameBy.get(owner_email) || null,
+          link,
+        }
+      })
+      return { data }
     })
 
     /**
@@ -564,6 +621,9 @@ const campaignRoutes: FastifyPluginAsync = async (app) => {
       if (!emails) return reply.code(400).send({ message: 'Αναμένεται πίνακας emails' })
       if (emails.length > 5000) return reply.code(400).send({ message: 'Πάρα πολλοί παραλήπτες' })
 
+      const before = new Set((await prisma.campaign_audience.findMany({
+        where: { campaign_id: req.params.id }, select: { customer_email: true },
+      })).map(a => a.customer_email))
       await prisma.$executeRaw`DELETE FROM campaign_audience WHERE campaign_id = ${req.params.id}`
       for (const e of emails) {
         const email = String(e).trim().toLowerCase()
@@ -575,6 +635,9 @@ const campaignRoutes: FastifyPluginAsync = async (app) => {
       }
       audit(req, { action: 'update', resource: 'campaign_audience',
                    resource_id: req.params.id, metadata: { count: emails.length } })
+      // Όσοι μπήκαν τώρα στο κοινό μιας ενεργής προσφοράς: ειδοποίηση μέσα στην
+      // εφαρμογή (όχι push/email) → «Οι προσφορές μου». Μόνο υπάρχοντες λογαριασμοί.
+      void notifyNewAudience(req.params.id, emails.map((e: any) => String(e).trim().toLowerCase()).filter((e: string) => e && !before.has(e)))
       return { success: true, saved: emails.length }
     })
   })

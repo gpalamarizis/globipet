@@ -10,6 +10,9 @@ import { langOfUser, notifyTitle } from '../lib/notifyText.js'
 import { broadcastToUser } from './notifications.js'
 import { sendPushToUser } from '../lib/push.js'
 import { audit } from '../lib/audit.js'
+import { refundShipment } from '../lib/shipmentRefund.js'
+import { monthlyStatement, statementCsv } from '../lib/statements.js'
+import { ADMIN_REFUND_CLAIM_ACTION } from './admin-refunds.js'
 
 const providerRoutes: FastifyPluginAsync = async (app) => {
   app.addHook('preHandler', async (req: any, reply) => {
@@ -186,6 +189,27 @@ const providerRoutes: FastifyPluginAsync = async (app) => {
         })
       : []
     const byId = new Map(orders.map(o => [o.id, o]))
+    // Μερική επιστροφή που αφορούσε ΑΛΛΗ αποστολή (άλλου εμπόρου, lib/shipmentRefund):
+    // για αυτή την αποστολή η παραγγελία μένει «πληρωμένη» — χωρίς προειδοποίηση.
+    const partial = orders.filter(o => o.payment_status === 'partially_refunded').map(o => o.id)
+    const otherOnly = new Set<string>()
+    if (partial.length) {
+      const claims = await prisma.auditLog.findMany({
+        where: { action: ADMIN_REFUND_CLAIM_ACTION, resource: 'order', resource_id: { in: partial } },
+        select: { resource_id: true, metadata: true },
+      })
+      const byOrder = new Map<string, string[][]>()
+      for (const c of claims) {
+        const ids = (c.metadata as any)?.shipment_ids
+        const l = byOrder.get(String(c.resource_id)) ?? []
+        l.push(Array.isArray(ids) ? ids.map(String) : [])
+        byOrder.set(String(c.resource_id), l)
+      }
+      for (const r of rows) {
+        const l = byOrder.get(r.order_id)
+        if (l?.length && l.every(ids => ids.length > 0 && !ids.includes(r.id))) otherOnly.add(r.id)
+      }
+    }
     const counts = await prisma.orderShipment.groupBy({ by: ['status'], where: { provider_email: email }, _count: { _all: true } })
     return {
       data: rows.map(r => {
@@ -194,7 +218,7 @@ const providerRoutes: FastifyPluginAsync = async (app) => {
         return {
           ...r,
           order_created_at: o?.created_at ?? r.created_at,
-          payment_status: o?.payment_status ?? null,
+          payment_status: otherOnly.has(r.id) ? 'paid' : (o?.payment_status ?? null),
           customer_name: a.full_name || o?.user_name || '',
           shipping_address: {
             full_name: a.full_name ?? null, phone: a.phone ?? null,
@@ -276,7 +300,81 @@ const providerRoutes: FastifyPluginAsync = async (app) => {
     return { data: updated }
   })
 
+  /**
+   * «Μη διαθέσιμο»: ο έμπορος δεν μπορεί να στείλει την αποστολή (εξαντλημένο
+   * απόθεμα κ.λπ.). Αυτόματη επιστροφή στον πελάτη του ποσού της αποστολής
+   * (προϊόντα + μεταφορικά του εμπόρου) μέσω lib/shipmentRefund· η αποστολή
+   * γίνεται «Ακυρώθηκε» και δεν μετρά στις αποδόσεις. Μόνο πριν σταλεί.
+   * Τα προϊόντα της μένουν με απόθεμα 0, ώστε να μην ξαναπουληθούν.
+   */
+  app.post('/orders/:id/unavailable', async (req: any, reply) => {
+    const { email } = req.user as any
+    const reason = String((req.body as any)?.reason ?? '').trim().slice(0, 500)
+    const sh = await prisma.orderShipment.findUnique({ where: { id: String(req.params.id) } })
+    if (!sh || sh.provider_email !== email) return reply.code(404).send({ message: 'Η αποστολή δεν βρέθηκε' })
+    if (!['pending', 'processing'].includes(sh.status)) {
+      return reply.code(409).send({ message: sh.status === 'cancelled' ? 'Η αποστολή έχει ήδη ακυρωθεί' : 'Η αποστολή έχει ήδη σταλεί' })
+    }
+    const res = await refundShipment(req, { shipmentId: sh.id, reason: reason || 'Μη διαθέσιμο από τον έμπορο', origin: 'merchant_unavailable' })
+    await audit(req, {
+      action: 'shipment_unavailable', resource: 'order_shipment', resource_id: sh.id,
+      outcome: res.ok ? 'success' : 'failure', error_message: res.ok ? null : res.message,
+      metadata: { order_id: sh.order_id, reason, ...(res.ok ? { amount: res.amount, full: res.full } : { needs_admin: !!res.needs_admin }) },
+    })
+    if (!res.ok && !res.needs_admin) return reply.code(res.code).send({ message: res.message, in_progress: !!res.in_progress })
+    // Η αποστολή δεν θα σταλεί: ακύρωση (αν δεν την ακύρωσε ήδη η επιστροφή).
+    if (!res.ok) {
+      await prisma.orderShipment.updateMany({ where: { id: sh.id, status: { in: ['pending', 'processing'] } }, data: { status: 'cancelled' } })
+    }
+    const items = (Array.isArray(sh.items) ? sh.items : []) as any[]
+    const productIds = [...new Set(items.map(i => String(i?.product_id || '')).filter(Boolean))]
+    if (productIds.length) {
+      await prisma.product.updateMany({ where: { id: { in: productIds }, provider_email: email }, data: { stock: 0 } })
+    }
+    // Ενημέρωση πελάτη.
+    try {
+      const order = await prisma.order.findUnique({ where: { id: sh.order_id }, select: { id: true, user_email: true } })
+      if (order) {
+        const lang = await langOfUser(order.user_email)
+        const names = items.map(i => String(i?.name ?? '')).filter(Boolean).join(', ')
+        const money = res.ok ? ` · ${res.amount.toFixed(2)}€` : ''
+        const notification = await prisma.notification.create({
+          data: {
+            user_email: order.user_email,
+            title: notifyTitle('order_item_unavailable', lang),
+            message: `#${order.id.slice(0, 8)} · ${names}${money}`.slice(0, 500),
+            type: 'order_item_unavailable',
+            link: '/orders',
+          },
+        })
+        broadcastToUser(order.user_email, { type: 'notification', notification })
+        void sendPushToUser(order.user_email, { title: notification.title, body: notification.message, url: '/orders' })
+      }
+    } catch (err: any) {
+      console.error('[shipments] unavailable notify failed', err?.message)
+    }
+    return { data: { refunded: res.ok, amount: res.ok ? res.amount : null, needs_admin: !res.ok } }
+  })
+
   // ─── Αποδόσεις ─────────────────────────────────────────────────────
+
+  /**
+   * Μηνιαία κατάσταση για τον λογιστή (lib/statements): ?month=YYYY-MM,
+   * ?format=csv για αρχείο (Excel, ελληνικά, «;»), αλλιώς JSON.
+   */
+  app.get('/statement', async (req: any, reply) => {
+    const { email } = req.user as any
+    const q = (req.query ?? {}) as any
+    const st = await monthlyStatement(email, String(q.month ?? ''))
+    if (!st) return reply.code(400).send({ message: 'Μη έγκυρος μήνας (ΕΕΕΕ-ΜΜ)', field: 'month' })
+    if (q.format === 'csv') {
+      reply.header('Content-Type', 'text/csv; charset=utf-8')
+      reply.header('Content-Disposition', `attachment; filename="globipet-statement-${st.month}.csv"`)
+      reply.header('Cache-Control', 'no-store')
+      return reply.send(statementCsv(st))
+    }
+    return { data: st }
+  })
 
   /** Τι μου οφείλεται (σε αναμονή / προς απόδοση) και οι αποδόσεις που έγιναν. */
   app.get('/payouts', async (req: any) => {

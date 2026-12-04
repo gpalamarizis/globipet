@@ -6,7 +6,8 @@ import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { QueryClientProvider } from '@tanstack/react-query'
 import * as SplashScreen from 'expo-splash-screen'
 import { useAppFonts } from '@/fonts'
-import { useAuthStore } from '../src/store/auth'
+import { AppState } from 'react-native'
+import { useAuthStore, renewSessionIfNeeded } from '../src/store/auth'
 import { registerPushToken, usePushRouting } from '../src/lib/notifications'
 import { initI18n } from '../lib/i18n'
 // Σε δικό του module ώστε να τον καθαρίζει και το store σε αποσύνδεση/αλλαγή χρήστη.
@@ -145,8 +146,19 @@ export default function RootLayout() {
         // Ε13: ο αποθηκευμένος χρήστης μπορεί να είναι από προηγούμενη έκδοση
         // (χωρίς needs_birth_date) — μία ανάγνωση του /auth/me στο άνοιγμα.
         void useAuthStore.getState().refreshUser()
+        // Sliding session: νέο τοκεν αν το τρέχον είναι πάνω από μία μέρα παλιό.
+        void renewSessionIfNeeded()
       }
     })
+  }, [])
+
+  // Κάθε επιστροφή στο προσκήνιο ανανεώνει τη συνεδρία όταν χρειάζεται,
+  // ώστε ο χρήστης να μην αποσυνδέεται κάθε 7 ημέρες.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void renewSessionIfNeeded()
+    })
+    return () => sub.remove()
   }, [])
 
   /**

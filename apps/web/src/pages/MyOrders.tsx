@@ -8,6 +8,7 @@ import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import toast from 'react-hot-toast'
 import { dateLocale } from '@/lib/dates'
+import OrderReturns from '@/components/features/marketplace/OrderReturns'
 
 const statusColors: Record<string, string> = {
   pending: 'bg-yellow-100 text-yellow-700',
@@ -157,6 +158,8 @@ export default function MyOrders() {
                   </p>
                 )}
               </Link>
+              {/* Υπαναχώρηση / επιστροφή προϊόντος ανά αποστολή (έξω από τον σύνδεσμο της κάρτας). */}
+              <OrderReturns order={order} />
               {payable && (
                 <div className="px-5 pb-4 flex items-center gap-2 flex-wrap">
                   <p className="text-xs text-yellow-700 flex-1 min-w-[140px]">{t('ordersPay.unpaidHint')}</p>

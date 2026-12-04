@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react'
 import { View, Text, StyleSheet, TouchableOpacity, Linking, Alert } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Package, MapPin, Phone, Truck, CheckCircle, AlertCircle } from 'lucide-react-native'
+import { Package, MapPin, Phone, Truck, CheckCircle, AlertCircle, Ban } from 'lucide-react-native'
 import { api } from '../../src/lib/api'
 import { Screen, Card, Badge, Button, Input, EmptyState, SkeletonRows } from '@/components/ui'
 import { Chips } from '@/components/Chips'
@@ -27,6 +27,9 @@ export default function ProviderOrders() {
   const [carrier, setCarrier] = useState('')
   const [tracking, setTracking] = useState('')
   const [refreshing, setRefreshing] = useState(false)
+  // «Μη διαθέσιμο» — ίδιο με το web.
+  const [unavail, setUnavail] = useState<string | null>(null)
+  const [reason, setReason] = useState('')
 
   const { data, isLoading } = useQuery({
     queryKey: ['provider-orders', filter],
@@ -44,6 +47,18 @@ export default function ProviderOrders() {
       Alert.alert(t('merchant.orders.updated'))
     },
     onError: (e: any) => Alert.alert(t('common.error'), e?.response?.data?.message || t('common.something_wrong')),
+  })
+
+  const markUnavailable = useMutation({
+    mutationFn: (v: { id: string; reason: string }) =>
+      api.post(`/provider/orders/${v.id}/unavailable`, { reason: v.reason }).then(r => r.data?.data),
+    onSuccess: (d: any) => {
+      qc.invalidateQueries({ queryKey: ['provider-orders'] })
+      qc.invalidateQueries({ queryKey: ['provider-payouts'] })
+      setUnavail(null); setReason('')
+      Alert.alert(d?.refunded ? t('merchant.orders.unavailableDone', { amount: money(d.amount) }) : t('merchant.orders.unavailableAdmin'))
+    },
+    onError: (e: any) => Alert.alert(t('common.error'), e?.response?.data?.message || e?.message || t('common.something_wrong')),
   })
 
   const onRefresh = useCallback(async () => {
@@ -111,7 +126,22 @@ export default function ProviderOrders() {
               <View style={s.money}><Text style={s.meta}>{t('merchant.orders.fee')}</Text><Text style={s.meta}>−{money(r.platform_fee)}</Text></View>
               <View style={s.money}><Text style={s.strong}>{t('merchant.orders.yourPayout')}</Text><Text style={[s.strong, { color: colors.success }]}>{money(r.provider_payout)}</Text></View>
 
-              {!refunded && r.status !== 'delivered' && r.status !== 'cancelled' && (
+              {open && unavail === r.id && (
+                <View style={s.unavail}>
+                  <Text style={s.strong}>{t('merchant.orders.unavailableTitle')}</Text>
+                  <Text style={[s.meta, { marginBottom: space.sm }]}>
+                    {t('merchant.orders.unavailableHint', { amount: money(Number(r.subtotal || 0) + Number(r.shipping_cost || 0)) })}
+                  </Text>
+                  <Input label={t('merchant.orders.unavailableReason')} value={reason} onChangeText={setReason} maxLength={500} />
+                  <View style={s.actions}>
+                    <Button label={t('merchant.orders.cancel')} variant="secondary" onPress={() => { setUnavail(null); setReason('') }} style={s.actionBtn} />
+                    <Button label={t('merchant.orders.unavailableConfirm')} variant="danger" loading={markUnavailable.isPending}
+                      onPress={() => markUnavailable.mutate({ id: r.id, reason: reason.trim() })} style={s.actionBtn} />
+                  </View>
+                </View>
+              )}
+
+              {!refunded && r.status !== 'delivered' && r.status !== 'cancelled' && unavail !== r.id && (
                 shipping === r.id ? (
                   <View style={{ marginTop: space.md }}>
                     <Input label={t('merchant.orders.carrier')} value={carrier} onChangeText={setCarrier} placeholder="ACS, ΕΛΤΑ Courier, BOX NOW…" />
@@ -123,7 +153,11 @@ export default function ProviderOrders() {
                     </View>
                   </View>
                 ) : (
-                  <View style={[s.actions, { marginTop: space.md }]}>
+                  <View style={[s.actions, s.wrap, { marginTop: space.md }]}>
+                    {open && (
+                      <Button label={t('merchant.orders.unavailable')} variant="secondary" icon={<Ban size={16} color={colors.danger} />}
+                        onPress={() => { setUnavail(r.id); setReason(''); setShipping(null) }} style={s.actionBtnFull} />
+                    )}
                     {r.status === 'pending' && (
                       <Button label={t('merchant.orders.markProcessing')} variant="secondary" disabled={update.isPending}
                         onPress={() => update.mutate({ id: r.id, status: 'processing' })} style={s.actionBtn} />
@@ -160,4 +194,7 @@ const s = StyleSheet.create({
   alertTxt: { ...type.caption, color: colors.danger, flex: 1 },
   actions: { flexDirection: 'row', gap: space.sm },
   actionBtn: { flex: 1 },
+  wrap: { flexWrap: 'wrap' },
+  actionBtnFull: { flexBasis: '100%' },
+  unavail: { marginTop: space.md, padding: space.md, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.dangerBg, backgroundColor: '#FEF7F7' },
 })

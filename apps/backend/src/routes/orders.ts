@@ -1,5 +1,6 @@
 ﻿import type { FastifyPluginAsync } from 'fastify'
 import prisma from '../lib/prisma.js'
+import { canRequestReturn, returnWindowStart, RETURN_OPEN, RETURN_WINDOW_DAYS } from '../lib/returnRules.js'
 import { langOfUser, notifyTitle, notifyMsg } from '../lib/notifyText.js'
 import { encryptField, decryptField } from '../lib/crypto.js'
 import { createVivaPaymentOrder, getVivaTransaction, isVivaDefinitiveRejection, isVivaNotFoundYet, vivaForeignTransaction } from '../lib/viva.js'
@@ -63,7 +64,7 @@ class OutOfStockError extends Error {
  */
 const ADDRESS_PII = ['full_name', 'phone', 'street', 'address', 'city', 'postal_code', 'notes'] as const
 
-function encryptAddress(addr: any): any {
+export function encryptAddress(addr: any): any {
   if (!addr || typeof addr !== 'object') return addr
   const out: any = { ...addr }
   for (const k of ADDRESS_PII) {
@@ -128,6 +129,35 @@ export async function createShipments(order: { id: string; items: any; shipping_
   }
 }
 
+/**
+ * Παραδόσεις συνδρομής τροφής που γράφτηκαν πριν οι παραδόσεις βγάζουν
+ * αποστολή εμπόρου: τους δημιουργείται τώρα (ιδεμποτικό). Τρέχει μία φορά
+ * στην εκκίνηση του server· δεν πετάει.
+ */
+export async function backfillSubscriptionShipments(): Promise<number> {
+  try {
+    const orders = await prisma.order.findMany({
+      where: { payment_method: 'stripe_subscription', payment_status: 'paid' },
+      select: { id: true, items: true, shipping_address: true },
+    })
+    if (!orders.length) return 0
+    const have = new Set((await prisma.orderShipment.findMany({
+      where: { order_id: { in: orders.map(o => o.id) } }, select: { order_id: true },
+    })).map(r => r.order_id))
+    let n = 0
+    for (const o of orders) {
+      if (have.has(o.id)) continue
+      await createShipments(o)
+      n++
+    }
+    if (n) console.log(`[shipments] backfilled ${n} subscription delivery order(s)`)
+    return n
+  } catch (err: any) {
+    console.error('[shipments] subscription backfill failed', err?.message)
+    return 0
+  }
+}
+
 /** Προσθέτει τις αποστολές (με όνομα πωλητή) σε κάθε παραγγελία. `onlyProvider`: μόνο του έμπορου. */
 async function withShipments<T extends { id: string }>(orders: T[], onlyProvider?: string): Promise<(T & { shipments: any[] })[]> {
   if (!orders.length) return []
@@ -136,10 +166,25 @@ async function withShipments<T extends { id: string }>(orders: T[], onlyProvider
     orderBy: { created_at: 'asc' },
   })
   const names = await sellerNames(rows.map(r => r.provider_email))
+  // Πελάτης: το τελευταίο αίτημα επιστροφής ανά αποστολή και αν μπορεί να ζητήσει τώρα (routes/returns).
+  const returns = !onlyProvider && rows.length
+    ? await prisma.returnRequest.findMany({
+        where: { shipment_id: { in: rows.map(r => r.id) } }, orderBy: { created_at: 'desc' },
+        select: { id: true, shipment_id: true, status: true, reason: true, merchant_note: true, refund_amount: true, created_at: true },
+      })
+    : []
+  const lastReturn = new Map<string, any>()
+  for (const rr of returns) if (!lastReturn.has(rr.shipment_id)) lastReturn.set(rr.shipment_id, rr)
   const by = new Map<string, any[]>()
   for (const r of rows) {
     const { provider_email, platform_fee, provider_payout, ...pub } = r
     const entry: any = { ...pub, seller_name: names.get(provider_email) ?? null }
+    if (!onlyProvider) {
+      const last = lastReturn.get(r.id) ?? null
+      entry.return_request = last
+      entry.can_return = canRequestReturn(r) && !(last && RETURN_OPEN.includes(last.status)) && last?.status !== 'refunded'
+      entry.return_deadline = (() => { const st = returnWindowStart(r); return st ? new Date(st.getTime() + RETURN_WINDOW_DAYS * 86_400_000).toISOString() : null })()
+    }
     // Ποσά προμήθειας/αμοιβής μόνο για τον ίδιο τον έμπορο.
     if (onlyProvider) Object.assign(entry, { platform_fee, provider_payout })
     by.set(r.order_id, [...(by.get(r.order_id) ?? []), entry])

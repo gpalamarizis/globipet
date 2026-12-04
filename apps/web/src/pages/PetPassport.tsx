@@ -13,7 +13,7 @@ import { useAuthStore } from '@/store/auth'
 import { cn } from '@/lib/utils'
 import { fmtDateShort, fmtDateDayMonth } from '@/lib/dates'
 import toast from 'react-hot-toast'
-import { useSearchParams } from 'react-router-dom'
+import { useSearchParams, Link } from 'react-router-dom'
 
 // ─── TAB DEFINITIONS ─────────────────────────────────────────────
 const TABS = [
@@ -72,12 +72,12 @@ function Field({ label, value }: { label: string; value?: any }) {
   return <p><span className="font-medium text-gray-700 dark:text-gray-300">{label}:</span> {String(value)}</p>
 }
 
-function EmptyState({ label, onAdd }: { label: string; onAdd: () => void }) {
+function EmptyState({ label, onAdd }: { label: string; onAdd?: () => void }) {
   const { t } = useTranslation()
   return (
     <div className="text-center py-12">
       <p className="text-gray-400 mb-3">{t('pgPassport.noRecords')}</p>
-      <button onClick={onAdd} className="btn-primary text-sm px-4 py-2 flex items-center gap-2 mx-auto"><Plus size={14} />{label}</button>
+      {onAdd && <button onClick={onAdd} className="btn-primary text-sm px-4 py-2 flex items-center gap-2 mx-auto"><Plus size={14} />{label}</button>}
     </div>
   )
 }
@@ -172,7 +172,13 @@ export default function PetPassport() {
   // μόνο αν το κατοικίδιο είναι στη λίστα του χρήστη — άγνωστο/ξένο id αγνοείται.
   const [searchParams] = useSearchParams()
   const qPet = searchParams.get('pet')
-  const urlPetId: string | null = qPet && pets.some((p: any) => p.id === qPet) ? qPet : null
+  // Κτηνίατρος: ζώα άλλων ιδιοκτητών με κοινόχρηστο φάκελο («Ασθενείς μου»).
+  const { data: patients = [] } = useQuery({
+    queryKey: ['my-patients'],
+    queryFn: () => api.get('/passport/my-patients').then(r => r.data?.data ?? []).catch(() => []),
+    enabled: !!user && !!qPet && !pets.some((p: any) => p.id === qPet),
+  })
+  const urlPetId: string | null = qPet && (pets.some((p: any) => p.id === qPet) || patients.some((p: any) => p.id === qPet)) ? qPet : null
   const activePetId = selectedPetId || urlPetId || (pets.length === 1 ? pets[0]?.id : null)
 
   const { data: passport, isLoading } = useQuery({
@@ -336,6 +342,10 @@ export default function PetPassport() {
 
   const pet = passport?.pet
   const p = passport || {}
+  // Ζώο άλλου ιδιοκτήτη (κτηνίατρος με πρόσβαση): ανάγνωση μόνο — ο server
+  // δέχεται εγγραφές μόνο από τον ιδιοκτήτη. Χωρίς κουμπιά που θα έπαιρναν 403.
+  const readOnly = !!pet && !!user && pet.owner_email !== user.email
+  const visibleTabs = readOnly ? TABS.filter(x => x.id !== 'access') : TABS
 
   const severityColor = (s: string) => s === 'severe' || s === 'anaphylactic' ? 'bg-red-100 text-red-700' : s === 'moderate' ? 'bg-yellow-100 text-yellow-700' : 'bg-green-100 text-green-700'
 
@@ -378,6 +388,18 @@ export default function PetPassport() {
 
         {activePetId && !isLoading && pet && (
           <>
+            {readOnly && (
+              <div className="card p-4 mb-5 bg-blue-50 dark:bg-blue-900/20 border-blue-100 dark:border-blue-900/30 flex items-start justify-between gap-3 flex-wrap">
+                <div className="flex items-start gap-2 min-w-0">
+                  <Shield size={16} className="text-blue-600 shrink-0 mt-0.5" />
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-blue-800 dark:text-blue-200">{t('care.patients.patientOf', { owner: pet.owner_email })}</p>
+                    <p className="text-xs text-blue-700 dark:text-blue-300 mt-0.5">{t('care.patients.readOnly')}</p>
+                  </div>
+                </div>
+                <Link to="/my-patients" className="btn-secondary text-xs px-3 py-1.5 shrink-0">{t('care.patients.back')}</Link>
+              </div>
+            )}
             {/* Alerts for allergies & chronic conditions */}
             {(p.allergies?.length > 0 || p.chronicConditions?.filter((c: any) => c.status === 'active').length > 0) && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
@@ -400,7 +422,7 @@ export default function PetPassport() {
 
             {/* Tabs */}
             <div className="flex flex-wrap gap-1 mb-5">
-              {TABS.map(tab => (
+              {visibleTabs.map(tab => (
                 <button key={tab.id} onClick={() => setActiveTab(tab.id)}
                   className={cn('flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium transition-all',
                     activeTab === tab.id ? 'bg-brand-900 text-white' : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-400')}>
@@ -455,13 +477,13 @@ export default function PetPassport() {
             {/* ── VACCINES ── */}
             {activeTab === 'vaccines' && (
               <>
-                <button onClick={() => openModal('vaccine')} className="btn-primary text-sm flex items-center gap-2 mb-4"><Plus size={14} />{t('pgPassport.newVaccine')}</button>
-                {(p.vaccinations || []).length === 0 ? <EmptyState label={t('pgPassport.addVaccine')} onAdd={() => openModal('vaccine')} /> :
+                {!readOnly && <button onClick={() => openModal('vaccine')} className="btn-primary text-sm flex items-center gap-2 mb-4"><Plus size={14} />{t('pgPassport.newVaccine')}</button>}
+                {(p.vaccinations || []).length === 0 ? <EmptyState label={t('pgPassport.addVaccine')} onAdd={readOnly ? undefined : () => openModal('vaccine')} /> :
                   (p.vaccinations || []).map((v: any) => (
                     <RecordCard key={v.id} title={v.vaccine_name} subtitle={`${code('vacType', v.vaccine_type)} · ${v.vet_name || ''}`} date={fd(v.date_administered)}
                       badge={v.next_due_date && String(v.next_due_date).slice(0, 10) < localToday() ? t('pgPassport.overdue') : v.next_due_date ? t('pgPassport.nextDue', { date: fd(v.next_due_date) }) : undefined}
                       badgeColor={v.next_due_date && String(v.next_due_date).slice(0, 10) < localToday() ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-700'}
-                      onDelete={() => confirmRemove(vac.remove, v.id)}>
+                      onDelete={readOnly ? undefined : () => confirmRemove(vac.remove, v.id)}>
                       <Field label={pf('vaccines', 'vaccine_type', 'label')} value={code('vacType', v.vaccine_type)} /><Field label={t('pgPassport.vet')} value={v.vet_name} /><Field label={t('pgPassport.notes')} value={v.notes} />
                     </RecordCard>
                   ))}
@@ -471,10 +493,10 @@ export default function PetPassport() {
             {/* ── HEALTH ── */}
             {activeTab === 'health' && (
               <>
-                <button onClick={() => openModal('health')} className="btn-primary text-sm flex items-center gap-2 mb-4"><Plus size={14} />{t('pgPassport.newExam')}</button>
-                {(p.healthRecords || []).length === 0 ? <EmptyState label={t('pgPassport.addExam')} onAdd={() => openModal('health')} /> :
+                {!readOnly && <button onClick={() => openModal('health')} className="btn-primary text-sm flex items-center gap-2 mb-4"><Plus size={14} />{t('pgPassport.newExam')}</button>}
+                {(p.healthRecords || []).length === 0 ? <EmptyState label={t('pgPassport.addExam')} onAdd={readOnly ? undefined : () => openModal('health')} /> :
                   (p.healthRecords || []).map((h: any) => (
-                    <RecordCard key={h.id} title={h.title} subtitle={`${code('recordType', h.record_type)} · ${h.vet_name || ''} · ${h.clinic_name || ''}`} date={fd(h.date)} onDelete={() => confirmRemove(health.remove, h.id)}>
+                    <RecordCard key={h.id} title={h.title} subtitle={`${code('recordType', h.record_type)} · ${h.vet_name || ''} · ${h.clinic_name || ''}`} date={fd(h.date)} onDelete={readOnly ? undefined : () => confirmRemove(health.remove, h.id)}>
                       <Field label={t('pgPassport.description')} value={h.description} /><Field label={t('pgPassport.cost')} value={h.cost ? `${h.cost}€` : null} /><Field label={t('pgPassport.nextAppointment')} value={fd(h.next_appointment)} />
                     </RecordCard>
                   ))}
@@ -484,13 +506,13 @@ export default function PetPassport() {
             {/* ── MEDICATIONS ── */}
             {activeTab === 'meds' && (
               <>
-                <button onClick={() => openModal('med')} className="btn-primary text-sm flex items-center gap-2 mb-4"><Plus size={14} />{t('pgPassport.newMed')}</button>
-                {(p.medications || []).length === 0 ? <EmptyState label={t('pgPassport.addMed')} onAdd={() => openModal('med')} /> :
+                {!readOnly && <button onClick={() => openModal('med')} className="btn-primary text-sm flex items-center gap-2 mb-4"><Plus size={14} />{t('pgPassport.newMed')}</button>}
+                {(p.medications || []).length === 0 ? <EmptyState label={t('pgPassport.addMed')} onAdd={readOnly ? undefined : () => openModal('med')} /> :
                   (p.medications || []).map((m: any) => (
                     <RecordCard key={m.id} title={`${m.name} ${m.dosage}`} subtitle={`${freqLabel(m.frequency)} · ${m.prescribed_by || ''}`}
                       date={`${fd(m.start_date)}${m.end_date ? ' → ' + fd(m.end_date) : ''}`}
                       badge={m.is_active ? t('pgPassport.activeBadge') : t('pgPassport.completed')} badgeColor={m.is_active ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}
-                      onDelete={() => confirmRemove(meds.remove, m.id)}>
+                      onDelete={readOnly ? undefined : () => confirmRemove(meds.remove, m.id)}>
                       <Field label={t('pgPassport.activeIngredientShort')} value={m.active_ingredient} /><Field label={t('pgPassport.routeOfAdmin')} value={code('route', m.route)} /><Field label={t('pgPassport.reason')} value={m.reason} /><Field label={t('pgPassport.sideEffects')} value={m.side_effects} />
                     </RecordCard>
                   ))}
@@ -500,12 +522,12 @@ export default function PetPassport() {
             {/* ── LAB ── */}
             {activeTab === 'lab' && (
               <>
-                <button onClick={() => openModal('lab')} className="btn-primary text-sm flex items-center gap-2 mb-4"><Plus size={14} />{t('pgPassport.newLab')}</button>
-                {(p.labResults || []).length === 0 ? <EmptyState label={t('pgPassport.addResult')} onAdd={() => openModal('lab')} /> :
+                {!readOnly && <button onClick={() => openModal('lab')} className="btn-primary text-sm flex items-center gap-2 mb-4"><Plus size={14} />{t('pgPassport.newLab')}</button>}
+                {(p.labResults || []).length === 0 ? <EmptyState label={t('pgPassport.addResult')} onAdd={readOnly ? undefined : () => openModal('lab')} /> :
                   (p.labResults || []).map((l: any) => (
                     <RecordCard key={l.id} title={l.title} subtitle={`${code('labType', l.result_type)} · ${l.lab_name || ''} · ${l.vet_name || ''}`} date={fd(l.date)}
                       badge={l.is_abnormal ? t('pgPassport.abnormal') : t('pgPassport.normal')} badgeColor={l.is_abnormal ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-700'}
-                      onDelete={() => confirmRemove(lab.remove, l.id)}>
+                      onDelete={readOnly ? undefined : () => confirmRemove(lab.remove, l.id)}>
                       <Field label={t('pgPassport.findings')} value={l.findings} /><Field label={t('pgPassport.laboratory')} value={l.lab_name} />
                       {l.file_urls?.length > 0 && <p className="font-medium">{t('pgPassport.files')}: {l.file_urls.map((u: string, i: number) => <FileLink key={i} url={u} petId={activePetId}>{t('pgPassport.fileN', { n: i+1 })} <ExternalLink size={10} className="inline"/></FileLink>)}</p>}
                     </RecordCard>
@@ -516,10 +538,10 @@ export default function PetPassport() {
             {/* ── IMAGING ── */}
             {activeTab === 'imaging' && (
               <>
-                <button onClick={() => openModal('imaging')} className="btn-primary text-sm flex items-center gap-2 mb-4"><Plus size={14} />{t('pgPassport.newImaging')}</button>
-                {(p.imaging || []).length === 0 ? <EmptyState label={t('pgPassport.addImaging')} onAdd={() => openModal('imaging')} /> :
+                {!readOnly && <button onClick={() => openModal('imaging')} className="btn-primary text-sm flex items-center gap-2 mb-4"><Plus size={14} />{t('pgPassport.newImaging')}</button>}
+                {(p.imaging || []).length === 0 ? <EmptyState label={t('pgPassport.addImaging')} onAdd={readOnly ? undefined : () => openModal('imaging')} /> :
                   (p.imaging || []).map((img: any) => (
-                    <RecordCard key={img.id} title={code('imgType', img.imaging_type)} subtitle={`${img.body_region || ''} · ${img.vet_name || ''} · ${img.clinic_name || ''}`} date={fd(img.date)} onDelete={() => confirmRemove(imaging.remove, img.id)}>
+                    <RecordCard key={img.id} title={code('imgType', img.imaging_type)} subtitle={`${img.body_region || ''} · ${img.vet_name || ''} · ${img.clinic_name || ''}`} date={fd(img.date)} onDelete={readOnly ? undefined : () => confirmRemove(imaging.remove, img.id)}>
                       <Field label={t('pgPassport.findings')} value={img.findings} /><Field label={t('pgPassport.report')} value={img.report} />
                       {img.file_urls?.length > 0 && <p>{t('pgPassport.files')}: {img.file_urls.map((u: string, i: number) => <FileLink key={i} url={u} petId={activePetId}>{t('pgPassport.imageN', { n: i+1 })}</FileLink>)}</p>}
                     </RecordCard>
@@ -530,10 +552,10 @@ export default function PetPassport() {
             {/* ── SURGERY ── */}
             {activeTab === 'surgery' && (
               <>
-                <button onClick={() => openModal('surgery')} className="btn-primary text-sm flex items-center gap-2 mb-4"><Plus size={14} />{t('pgPassport.newSurgery')}</button>
-                {(p.surgeries || []).length === 0 ? <EmptyState label={t('pgPassport.addSurgery')} onAdd={() => openModal('surgery')} /> :
+                {!readOnly && <button onClick={() => openModal('surgery')} className="btn-primary text-sm flex items-center gap-2 mb-4"><Plus size={14} />{t('pgPassport.newSurgery')}</button>}
+                {(p.surgeries || []).length === 0 ? <EmptyState label={t('pgPassport.addSurgery')} onAdd={readOnly ? undefined : () => openModal('surgery')} /> :
                   (p.surgeries || []).map((s: any) => (
-                    <RecordCard key={s.id} title={s.procedure} subtitle={`${s.surgeon_name || ''} · ${s.clinic_name || ''}`} date={fd(s.date)} onDelete={() => confirmRemove(surgery.remove, s.id)}>
+                    <RecordCard key={s.id} title={s.procedure} subtitle={`${s.surgeon_name || ''} · ${s.clinic_name || ''}`} date={fd(s.date)} onDelete={readOnly ? undefined : () => confirmRemove(surgery.remove, s.id)}>
                       <Field label={t('pgPassport.category')} value={code('surgCat', s.category)} /><Field label={t('pgPassport.anesthesia')} value={code('anesth', s.anesthesia)} /><Field label={t('pgPassport.duration')} value={s.duration_min ? t('pgPassport.minutes', { count: s.duration_min }) : null} />
                       <Field label={t('pgPassport.complications')} value={s.complications} /><Field label={t('pgPassport.outcome')} value={s.outcome} /><Field label={t('pgPassport.followUp')} value={s.follow_up} /><Field label={t('pgPassport.cost')} value={s.cost ? `${s.cost}€` : null} />
                     </RecordCard>
@@ -544,11 +566,11 @@ export default function PetPassport() {
             {/* ── ALLERGIES ── */}
             {activeTab === 'allergies' && (
               <>
-                <button onClick={() => openModal('allergy')} className="btn-primary text-sm flex items-center gap-2 mb-4"><Plus size={14} />{t('pgPassport.newAllergy')}</button>
-                {(p.allergies || []).length === 0 ? <EmptyState label={t('pgPassport.addAllergy')} onAdd={() => openModal('allergy')} /> :
+                {!readOnly && <button onClick={() => openModal('allergy')} className="btn-primary text-sm flex items-center gap-2 mb-4"><Plus size={14} />{t('pgPassport.newAllergy')}</button>}
+                {(p.allergies || []).length === 0 ? <EmptyState label={t('pgPassport.addAllergy')} onAdd={readOnly ? undefined : () => openModal('allergy')} /> :
                   (p.allergies || []).map((a: any) => (
                     <RecordCard key={a.id} title={a.allergen} subtitle={`${code('allergenType', a.allergen_type)} · ${a.reaction || ''}`}
-                      badge={code('severityOpt', a.severity)} badgeColor={severityColor(a.severity)} onDelete={() => confirmRemove(allergy.remove, a.id)}>
+                      badge={code('severityOpt', a.severity)} badgeColor={severityColor(a.severity)} onDelete={readOnly ? undefined : () => confirmRemove(allergy.remove, a.id)}>
                       <Field label={t('pgPassport.reaction')} value={a.reaction} /><Field label={t('pgPassport.treatment')} value={a.treatment} /><Field label={t('pgPassport.diagnosedBy')} value={a.diagnosed_by} />
                     </RecordCard>
                   ))}
@@ -558,13 +580,13 @@ export default function PetPassport() {
             {/* ── CHRONIC ── */}
             {activeTab === 'chronic' && (
               <>
-                <button onClick={() => openModal('chronic')} className="btn-primary text-sm flex items-center gap-2 mb-4"><Plus size={14} />{t('pgPassport.newChronic')}</button>
-                {(p.chronicConditions || []).length === 0 ? <EmptyState label={t('pgPassport.addCondition')} onAdd={() => openModal('chronic')} /> :
+                {!readOnly && <button onClick={() => openModal('chronic')} className="btn-primary text-sm flex items-center gap-2 mb-4"><Plus size={14} />{t('pgPassport.newChronic')}</button>}
+                {(p.chronicConditions || []).length === 0 ? <EmptyState label={t('pgPassport.addCondition')} onAdd={readOnly ? undefined : () => openModal('chronic')} /> :
                   (p.chronicConditions || []).map((c: any) => (
                     <RecordCard key={c.id} title={c.condition} subtitle={`${c.diagnosed_by || ''} · ${c.clinic_name || ''}`} date={fd(c.diagnosed_date)}
                       badge={c.status === 'active' ? t('pgPassport.chronicStatus.active') : c.status === 'managed' ? t('pgPassport.chronicStatus.managed') : t('pgPassport.chronicStatus.resolved')}
                       badgeColor={c.status === 'active' ? 'bg-red-100 text-red-700' : c.status === 'managed' ? 'bg-yellow-100 text-yellow-700' : 'bg-green-100 text-green-700'}
-                      onDelete={() => confirmRemove(chronic.remove, c.id)}>
+                      onDelete={readOnly ? undefined : () => confirmRemove(chronic.remove, c.id)}>
                       <Field label={t('pgPassport.icdCode')} value={c.icd_code} /><Field label={t('pgPassport.treatmentPlan')} value={c.treatment_plan} /><Field label={t('pgPassport.monitoring')} value={c.monitoring} />
                     </RecordCard>
                   ))}
@@ -574,10 +596,10 @@ export default function PetPassport() {
             {/* ── DENTAL ── */}
             {activeTab === 'dental' && (
               <>
-                <button onClick={() => openModal('dental')} className="btn-primary text-sm flex items-center gap-2 mb-4"><Plus size={14} />{t('pgPassport.newDental')}</button>
-                {(p.dentalRecords || []).length === 0 ? <EmptyState label={t('pgPassport.addDental')} onAdd={() => openModal('dental')} /> :
+                {!readOnly && <button onClick={() => openModal('dental')} className="btn-primary text-sm flex items-center gap-2 mb-4"><Plus size={14} />{t('pgPassport.newDental')}</button>}
+                {(p.dentalRecords || []).length === 0 ? <EmptyState label={t('pgPassport.addDental')} onAdd={readOnly ? undefined : () => openModal('dental')} /> :
                   (p.dentalRecords || []).map((d: any) => (
-                    <RecordCard key={d.id} title={code('dentalProc', d.procedure)} subtitle={`${d.vet_name || ''} · ${d.clinic_name || ''}`} date={fd(d.date)} onDelete={() => confirmRemove(dental.remove, d.id)}>
+                    <RecordCard key={d.id} title={code('dentalProc', d.procedure)} subtitle={`${d.vet_name || ''} · ${d.clinic_name || ''}`} date={fd(d.date)} onDelete={readOnly ? undefined : () => confirmRemove(dental.remove, d.id)}>
                       <Field label={t('pgPassport.teeth')} value={d.teeth_treated} /><Field label={t('pgPassport.findings')} value={d.findings} /><Field label={t('pgPassport.stage')} value={gradeLabel(d.grade)} /><Field label={t('pgPassport.nextCleaning')} value={fd(d.next_due)} /><Field label={t('pgPassport.cost')} value={d.cost ? `${d.cost}€` : null} />
                     </RecordCard>
                   ))}
@@ -587,7 +609,7 @@ export default function PetPassport() {
             {/* ── WEIGHT CHART ── */}
             {activeTab === 'weight' && (
               <>
-                <button onClick={() => openModal('weight')} className="btn-primary text-sm flex items-center gap-2 mb-4"><Plus size={14} />{t('pgPassport.newMeasurement')}</button>
+                {!readOnly && <button onClick={() => openModal('weight')} className="btn-primary text-sm flex items-center gap-2 mb-4"><Plus size={14} />{t('pgPassport.newMeasurement')}</button>}
                 {(p.weightRecords || []).length > 1 && (
                   <div className="card p-4 mb-4">
                     <p className="text-sm font-semibold text-gray-900 dark:text-white mb-3">{t('pgPassport.weightChart')}</p>
@@ -601,9 +623,9 @@ export default function PetPassport() {
                     </ResponsiveContainer>
                   </div>
                 )}
-                {(p.weightRecords || []).length === 0 ? <EmptyState label={t('pgPassport.addMeasurement')} onAdd={() => openModal('weight')} /> :
+                {(p.weightRecords || []).length === 0 ? <EmptyState label={t('pgPassport.addMeasurement')} onAdd={readOnly ? undefined : () => openModal('weight')} /> :
                   (p.weightRecords || []).slice().reverse().map((w: any) => (
-                    <RecordCard key={w.id} title={`${w.weight_kg} kg`} subtitle={`BCS: ${w.bcs || '-'}/9 · ${w.vet_name || ''}`} date={fd(w.date)} onDelete={() => confirmRemove(weight.remove, w.id)}>
+                    <RecordCard key={w.id} title={`${w.weight_kg} kg`} subtitle={`BCS: ${w.bcs || '-'}/9 · ${w.vet_name || ''}`} date={fd(w.date)} onDelete={readOnly ? undefined : () => confirmRemove(weight.remove, w.id)}>
                       <Field label={t('pgPassport.notes')} value={w.notes} />
                     </RecordCard>
                   ))}
@@ -613,10 +635,10 @@ export default function PetPassport() {
             {/* ── GENETIC ── */}
             {activeTab === 'genetic' && (
               <>
-                <button onClick={() => openModal('genetic')} className="btn-primary text-sm flex items-center gap-2 mb-4"><Plus size={14} />{t('pgPassport.newGenetic')}</button>
-                {(p.geneticTests || []).length === 0 ? <EmptyState label={t('pgPassport.addGenetic')} onAdd={() => openModal('genetic')} /> :
+                {!readOnly && <button onClick={() => openModal('genetic')} className="btn-primary text-sm flex items-center gap-2 mb-4"><Plus size={14} />{t('pgPassport.newGenetic')}</button>}
+                {(p.geneticTests || []).length === 0 ? <EmptyState label={t('pgPassport.addGenetic')} onAdd={readOnly ? undefined : () => openModal('genetic')} /> :
                   (p.geneticTests || []).map((g: any) => (
-                    <RecordCard key={g.id} title={g.test_name} subtitle={g.provider} date={fd(g.date)} onDelete={() => confirmRemove(genetic.remove, g.id)}>
+                    <RecordCard key={g.id} title={g.test_name} subtitle={g.provider} date={fd(g.date)} onDelete={readOnly ? undefined : () => confirmRemove(genetic.remove, g.id)}>
                       <Field label={t('pgPassport.results')} value={g.results} />
                       {g.breeds_detected?.length > 0 && <p><span className="font-medium">{t('pgPassport.breeds')}:</span> {g.breeds_detected.join(', ')}</p>}
                       {g.conditions_found?.length > 0 && <p><span className="font-medium">{t('pgPassport.conditions')}:</span> {g.conditions_found.join(', ')}</p>}
@@ -628,10 +650,10 @@ export default function PetPassport() {
             {/* ── VITALS ── */}
             {activeTab === 'vitals' && (
               <>
-                <button onClick={() => openModal('vitals')} className="btn-primary text-sm flex items-center gap-2 mb-4"><Plus size={14} />{t('pgPassport.newVitals')}</button>
-                {(p.vitalSigns || []).length === 0 ? <EmptyState label={t('pgPassport.addVitals')} onAdd={() => openModal('vitals')} /> :
+                {!readOnly && <button onClick={() => openModal('vitals')} className="btn-primary text-sm flex items-center gap-2 mb-4"><Plus size={14} />{t('pgPassport.newVitals')}</button>}
+                {(p.vitalSigns || []).length === 0 ? <EmptyState label={t('pgPassport.addVitals')} onAdd={readOnly ? undefined : () => openModal('vitals')} /> :
                   (p.vitalSigns || []).map((v: any) => (
-                    <RecordCard key={v.id} title={`${v.temperature_c ? v.temperature_c + '°C' : ''} ${v.heart_rate ? v.heart_rate + ' bpm' : ''} ${v.weight_kg ? v.weight_kg + ' kg' : ''}`.trim()} subtitle={v.vet_name} date={fd(v.date)} onDelete={() => confirmRemove(vitals.remove, v.id)}>
+                    <RecordCard key={v.id} title={`${v.temperature_c ? v.temperature_c + '°C' : ''} ${v.heart_rate ? v.heart_rate + ' bpm' : ''} ${v.weight_kg ? v.weight_kg + ' kg' : ''}`.trim()} subtitle={v.vet_name} date={fd(v.date)} onDelete={readOnly ? undefined : () => confirmRemove(vitals.remove, v.id)}>
                       <Field label={t('pgPassport.temperature')} value={v.temperature_c ? `${v.temperature_c}°C` : null} />
                       <Field label={t('pgPassport.heartRate')} value={v.heart_rate ? `${v.heart_rate} bpm` : null} />
                       <Field label={t('pgPassport.respRate')} value={v.respiratory_rate ? `${v.respiratory_rate} /min` : null} />
@@ -646,7 +668,7 @@ export default function PetPassport() {
               <div className="card p-6">
                 <div className="flex items-center justify-between mb-4">
                   <h3 className="font-bold text-gray-900 dark:text-white">{t('pgPassport.pedigreeTitle')}</h3>
-                  <button onClick={() => openModal('pedigree', p.pedigree || {})} className="btn-secondary text-xs flex items-center gap-1.5"><Edit2 size={13} />{t('common.edit')}</button>
+                  {!readOnly && <button onClick={() => openModal('pedigree', p.pedigree || {})} className="btn-secondary text-xs flex items-center gap-1.5"><Edit2 size={13} />{t('common.edit')}</button>}
                 </div>
                 {p.pedigree ? (
                   <div className="grid grid-cols-2 gap-4 text-sm">
@@ -657,7 +679,7 @@ export default function PetPassport() {
                       <div key={l}><p className="text-xs text-gray-400">{l}</p><p className="font-medium">{v as string}</p></div>
                     ))}
                   </div>
-                ) : <EmptyState label={t('pgPassport.addPedigree')} onAdd={() => openModal('pedigree', {})} />}
+                ) : <EmptyState label={t('pgPassport.addPedigree')} onAdd={readOnly ? undefined : () => openModal('pedigree', {})} />}
               </div>
             )}
 
@@ -711,10 +733,10 @@ export default function PetPassport() {
                   </div>
                 )}
 
-                <button onClick={() => openModal('travel')} className="btn-primary text-sm flex items-center gap-2 mb-4"><Plus size={14} />{t('pgPassport.newTravelDoc')}</button>
-                {(p.travelDocs || []).length === 0 ? <EmptyState label={t('pgPassport.addTravel')} onAdd={() => openModal('travel')} /> :
+                {!readOnly && <button onClick={() => openModal('travel')} className="btn-primary text-sm flex items-center gap-2 mb-4"><Plus size={14} />{t('pgPassport.newTravelDoc')}</button>}
+                {(p.travelDocs || []).length === 0 ? <EmptyState label={t('pgPassport.addTravel')} onAdd={readOnly ? undefined : () => openModal('travel')} /> :
                   (p.travelDocs || []).map((doc: any) => (
-                    <RecordCard key={doc.id} title={`${doc.origin_city || ''} → ${doc.destination_city}`} subtitle={`${code('travelType', doc.travel_type)} · ${doc.carrier || ''}`} date={fd(doc.departure_date)} onDelete={() => confirmRemove(travel.remove, doc.id)}>
+                    <RecordCard key={doc.id} title={`${doc.origin_city || ''} → ${doc.destination_city}`} subtitle={`${code('travelType', doc.travel_type)} · ${doc.carrier || ''}`} date={fd(doc.departure_date)} onDelete={readOnly ? undefined : () => confirmRemove(travel.remove, doc.id)}>
                       <Field label={t('pgPassport.country')} value={doc.destination_country} /><Field label={t('pgPassport.returnLabel')} value={fd(doc.return_date)} /><Field label={t('pgPassport.code')} value={doc.booking_ref} />
                     </RecordCard>
                   ))}
@@ -730,7 +752,7 @@ export default function PetPassport() {
                     <p className="text-xs text-blue-700 dark:text-blue-300">{t('pgPassport.accessInfo')}</p>
                   </div>
                 </div>
-                <button onClick={() => openModal('access', {})} className="btn-primary text-sm flex items-center gap-2 mb-4"><Plus size={14} />{t('pgPassport.grantAccess')}</button>
+                {!readOnly && <button onClick={() => openModal('access', {})} className="btn-primary text-sm flex items-center gap-2 mb-4"><Plus size={14} />{t('pgPassport.grantAccess')}</button>}
                 {(p.accessList || []).length === 0 ? (
                   <div className="text-center py-12 text-gray-400">{t('pgPassport.noVetAccess')}</div>
                 ) : (p.accessList || []).map((a: any) => {

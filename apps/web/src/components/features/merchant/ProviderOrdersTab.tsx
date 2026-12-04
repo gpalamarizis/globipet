@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { Package, Truck, CheckCircle, MapPin, Phone, AlertCircle } from 'lucide-react'
+import { Package, Truck, CheckCircle, MapPin, Phone, AlertCircle, Ban } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
@@ -23,6 +23,9 @@ export default function ProviderOrdersTab() {
   const [shipping, setShipping] = useState<string | null>(null)
   const [carrier, setCarrier] = useState('')
   const [tracking, setTracking] = useState('')
+  // «Μη διαθέσιμο»: αποστολή προς επιβεβαίωση και αιτία.
+  const [unavail, setUnavail] = useState<string | null>(null)
+  const [reason, setReason] = useState('')
 
   const { data, isLoading } = useQuery({
     queryKey: ['provider-orders', filter],
@@ -41,6 +44,19 @@ export default function ProviderOrdersTab() {
       toast.success(t('merchant.orders.updated'))
     },
     onError: (e: any) => toast.error(e?.response?.data?.message || t('common.error')),
+  })
+
+  const markUnavailable = useMutation({
+    mutationFn: (v: { id: string; reason: string }) =>
+      api.post(`/provider/orders/${v.id}/unavailable`, { reason: v.reason }).then(r => r.data?.data),
+    onSuccess: (d: any) => {
+      qc.invalidateQueries({ queryKey: ['provider-orders'] })
+      qc.invalidateQueries({ queryKey: ['provider-payouts'] })
+      setUnavail(null); setReason('')
+      if (d?.refunded) toast.success(t('merchant.orders.unavailableDone', { amount: money(d.amount) }))
+      else toast(t('merchant.orders.unavailableAdmin'))
+    },
+    onError: (e: any) => toast.error(e?.response?.data?.message || e?.message || t('common.error')),
   })
 
   const filters: { id: Filter; label: string; n?: number }[] = [
@@ -120,7 +136,27 @@ export default function ProviderOrdersTab() {
                 </div>
               </div>
 
-              {!refunded && r.status !== 'delivered' && r.status !== 'cancelled' && (
+              {open && unavail === r.id && (
+                <div className="rounded-xl border border-red-200 dark:border-red-900/40 bg-red-50/60 dark:bg-red-900/10 p-4 space-y-3">
+                  <p className="font-semibold text-sm text-gray-900 dark:text-white">{t('merchant.orders.unavailableTitle')}</p>
+                  <p className="text-sm text-gray-600 dark:text-gray-300">
+                    {t('merchant.orders.unavailableHint', { amount: money(Number(r.subtotal || 0) + Number(r.shipping_cost || 0)) })}
+                  </p>
+                  <div>
+                    <label className="text-xs font-medium text-gray-500 mb-1 block">{t('merchant.orders.unavailableReason')}</label>
+                    <input className="input h-11 py-0" maxLength={500} value={reason} onChange={e => setReason(e.target.value)} />
+                  </div>
+                  <div className="flex gap-2 justify-end">
+                    <button className="btn-secondary text-sm px-3" onClick={() => { setUnavail(null); setReason('') }}>{t('merchant.orders.cancel')}</button>
+                    <button className="btn-primary text-sm px-3 bg-red-600 hover:bg-red-700 border-red-600 inline-flex items-center gap-1.5" disabled={markUnavailable.isPending}
+                      onClick={() => markUnavailable.mutate({ id: r.id, reason: reason.trim() })}>
+                      <Ban size={15} />{t('merchant.orders.unavailableConfirm')}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {!refunded && r.status !== 'delivered' && r.status !== 'cancelled' && unavail !== r.id && (
                 shipping === r.id ? (
                   <div className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto_auto] gap-2 items-end">
                     <div>
@@ -139,7 +175,13 @@ export default function ProviderOrdersTab() {
                     <button className="btn-secondary h-11 py-0" onClick={() => setShipping(null)}>{t('merchant.orders.cancel')}</button>
                   </div>
                 ) : (
-                  <div className="flex gap-2 justify-end">
+                  <div className="flex flex-wrap gap-2 justify-end">
+                    {open && (
+                      <button className="btn-secondary text-sm inline-flex items-center justify-center gap-1.5 flex-1 sm:flex-none px-3 whitespace-nowrap text-red-600"
+                        onClick={() => { setUnavail(r.id); setReason(''); setShipping(null) }}>
+                        <Ban size={15} />{t('merchant.orders.unavailable')}
+                      </button>
+                    )}
                     {r.status === 'pending' && (
                       <button className="btn-secondary text-sm flex-1 sm:flex-none px-3 whitespace-nowrap" disabled={update.isPending}
                         onClick={() => update.mutate({ id: r.id, status: 'processing' })}>{t('merchant.orders.markProcessing')}</button>

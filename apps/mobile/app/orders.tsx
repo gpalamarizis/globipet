@@ -10,6 +10,7 @@ import { colors, space, radius, type, weight, shadow, icon, touch } from '@/them
 import { ErrorState } from '@/components/ErrorState'
 import { dateLocale } from '@/lib/dates'
 import { Badge } from '@/components/ui'
+import { OrderReturns } from '@/components/OrderReturns'
 
 /** Μπάρα κατάστασης συν αναπνοή· τα insets επιστρέφουν 0 στο Android
  *  όταν η εφαρμογή δεν είναι ρητά edge-to-edge. Κατώτατο 48. */
@@ -218,6 +219,9 @@ export default function OrdersScreen() {
                   <Text style={s.trackingText}>{t('orders.tracking', { code: item.tracking_number })}</Text>
                 </View>
               )}
+
+              {/* Υπαναχώρηση / επιστροφή προϊόντος ανά αποστολή — ίδιο με το web. */}
+              <OrderReturns order={item} />
 
               <View style={s.cardFooter}>
                 <Text style={s.totalLabel}>{t('common.total')}</Text>

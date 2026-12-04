@@ -199,6 +199,9 @@ const ANONYMIZE_MAP: { accessor: string; field: string; nameField?: string; set?
   { accessor: 'orderShipment',          field: 'provider_email' },
   { accessor: 'payout',                 field: 'provider_email' },
   { accessor: 'merchantProfile',        field: 'provider_email' },
+  // Αιτήματα επιστροφής προϊόντος: μέρος της παραγγελίας (τήρηση) — χωρίς τα email.
+  { accessor: 'returnRequest',          field: 'user_email', set: { details: null } },
+  { accessor: 'returnRequest',          field: 'provider_email' },
 ]
 
 const ANON_EMAIL = (id: string) => `deleted-${id}@anonymized.invalid`

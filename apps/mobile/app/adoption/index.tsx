@@ -3,7 +3,7 @@ import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Alert } from 'rea
 import { useRouter } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query'
-import { HeartHandshake, Plus, FileText, LayoutList, SlidersHorizontal, PawPrint } from 'lucide-react-native'
+import { HeartHandshake, Plus, FileText, LayoutList, SlidersHorizontal, PawPrint, Heart } from 'lucide-react-native'
 import { api } from '@/lib/api'
 import { useAuthStore } from '@/store/auth'
 import { Screen, Input, Button, EmptyState, SkeletonRows } from '@/components/ui'
@@ -58,6 +58,7 @@ export default function AdoptionScreen() {
       if (l.is_favorite) await api.delete(`/adoption/listings/${l.id}/favorite`)
       else await api.post(`/adoption/listings/${l.id}/favorite`, {})
       qc.invalidateQueries({ queryKey: ['adoption-listings'] })
+      qc.invalidateQueries({ queryKey: ['adoption-favorites'] })
     } catch (e: any) { Alert.alert(t('adoption.common.error'), e?.response?.data?.message || '') }
   }
 
@@ -76,6 +77,11 @@ export default function AdoptionScreen() {
           <Button variant="secondary" size="sm" style={{ flex: 1 }} label={t('adoption.cta.myApplications')} icon={<FileText size={icon.sm} color={colors.text} />} onPress={() => router.push('/adoption-applications' as any)} />
           <Button variant="secondary" size="sm" style={{ flex: 1 }} label={t('adoption.cta.manage')} icon={<LayoutList size={icon.sm} color={colors.text} />} onPress={() => router.push('/adoption-manage' as any)} />
         </View>
+      )}
+      {isAuthenticated && (
+        // Αγαπημένα — ίδια λίστα με τα «Αγαπημένα» του web.
+        <Button variant="secondary" size="sm" full style={{ marginTop: space.sm }} label={t('adoption.cta.favorites')}
+          icon={<Heart size={icon.sm} color="#F43F5E" />} onPress={() => router.push('/adoption-favorites' as any)} />
       )}
 
       <View style={s.tabs}>

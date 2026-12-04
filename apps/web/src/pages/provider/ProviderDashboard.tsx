@@ -2,7 +2,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
-import { Plus, Upload, FileSpreadsheet, FileText, Package, Scissors, Calendar, Star, TrendingUp, Eye, Edit, Trash2, CheckCircle, Clock, X, ChevronRight, Download, AlertCircle, Video, Stethoscope, Languages, ArrowLeft, Megaphone, Users, BarChart3, HeartHandshake, ShoppingBag, Wallet, Store } from 'lucide-react'
+import { Plus, Upload, FileSpreadsheet, FileText, Package, Scissors, Calendar, Star, TrendingUp, Eye, Edit, Trash2, CheckCircle, Clock, X, ChevronRight, Download, AlertCircle, Video, Stethoscope, Languages, ArrowLeft, Megaphone, Users, BarChart3, HeartHandshake, ShoppingBag, Wallet, Store, RotateCcw } from 'lucide-react'
 import { useAuthStore } from '@/store/auth'
 import { api } from '@/lib/api'
 import { cn, getInitials } from '@/lib/utils'
@@ -22,15 +22,16 @@ import StaffInvitationsCard from '@/components/StaffInvitationsCard'
 import AdoptionManager from '@/components/features/adoption/AdoptionManager'
 import ProviderOrdersTab from '@/components/features/merchant/ProviderOrdersTab'
 import ProviderPayoutsTab from '@/components/features/merchant/ProviderPayoutsTab'
+import ProviderReturnsTab from '@/components/features/merchant/ProviderReturnsTab'
 import MerchantDetailsTab from '@/components/features/merchant/MerchantDetailsTab'
 import MerchantStatusBanner from '@/components/features/merchant/MerchantStatusBanner'
 import { useMerchantProfile } from '@/components/features/merchant/useMerchant'
 
 // Το 'insights' υπήρχε στον πίνακα των καρτελών και στην απεικόνιση,
 // αλλά έλειπε από τον τύπο — ο μεταγλωττιστής θεωρούσε τη σύγκριση αδύνατη.
-type Tab = 'overview' | 'services' | 'staff' | 'products' | 'bookings' | 'calendar' | 'import' | 'translations' | 'marketing' | 'customers' | 'insights' | 'reviews' | 'adoption' | 'orders' | 'merchant' | 'payouts'
+type Tab = 'overview' | 'services' | 'staff' | 'products' | 'bookings' | 'calendar' | 'import' | 'translations' | 'marketing' | 'customers' | 'insights' | 'reviews' | 'adoption' | 'orders' | 'merchant' | 'payouts' | 'returns'
 // Καρτέλες που ανοίγουν απευθείας με ?tab= (ειδοποιήσεις, σύνδεσμοι).
-const DEEP_TABS: Tab[] = ['adoption', 'orders', 'merchant', 'payouts', 'products']
+const DEEP_TABS: Tab[] = ['adoption', 'orders', 'merchant', 'payouts', 'products', 'returns']
 
 // Ποιοι τύποι παρόχων πουλάνε ΚΑΙ προϊόντα (τροφές, σαμπουάν, αξεσουάρ).
 // Ένας walker ή sitter δεν έχει κατάστημα — δεν βλέπει καθόλου Προϊόντα
@@ -881,7 +882,7 @@ export default function ProviderDashboard() {
   useEffect(() => {
     // Μόνο αφού φορτώσουν υπηρεσίες και στοιχεία εμπόρου — αλλιώς το ?tab=orders χανόταν στην πρώτη απόδοση.
     if (servicesLoading || merchantLoading) return
-    if (!sellsProducts && (['products', 'import', 'orders', 'merchant'] as Tab[]).includes(activeTab)) {
+    if (!sellsProducts && (['products', 'import', 'orders', 'merchant', 'returns'] as Tab[]).includes(activeTab)) {
       setActiveTab('overview')
     }
   }, [sellsProducts, activeTab, servicesLoading, merchantLoading])
@@ -894,6 +895,7 @@ export default function ProviderDashboard() {
     ...(sellsProducts ? [
       { id: 'products', label: t('providerDash.tabProducts'), icon: Package },
       { id: 'orders',   label: t('merchant.tabs.orders'),     icon: ShoppingBag },
+      { id: 'returns',  label: t('merchant.returns.tab'),     icon: RotateCcw },
     ] : []),
     { id: 'bookings',  label: t('providerDash.tabBookings'),  icon: Clock },
     { id: 'payouts',   label: t('merchant.tabs.payouts'),     icon: Wallet },
@@ -979,6 +981,7 @@ export default function ProviderDashboard() {
       {/* Marketplace: παραγγελίες, αποδόσεις, στοιχεία εμπόρου */}
       {activeTab === 'orders' && <ProviderOrdersTab />}
       {activeTab === 'payouts' && <ProviderPayoutsTab />}
+      {activeTab === 'returns' && <ProviderReturnsTab />}
       {activeTab === 'merchant' && <MerchantDetailsTab />}
 
       {/* Overview */}

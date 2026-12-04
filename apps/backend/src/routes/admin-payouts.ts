@@ -3,6 +3,7 @@ import prisma from '../lib/prisma.js'
 import { ledger, totals, type LedgerLine } from '../lib/payouts.js'
 import { merchantForOwner, maskIban, sellerStatus } from '../lib/merchant.js'
 import { audit } from '../lib/audit.js'
+import { dac7Report, dac7Csv } from '../lib/statements.js'
 
 /**
  * Αποδόσεις σε εμπόρους/παρόχους (admin).
@@ -23,6 +24,25 @@ const adminPayoutsRoutes: FastifyPluginAsync = async (app) => {
     } catch {
       return reply.code(401).send({ message: 'Μη εξουσιοδοτημένος' })
     }
+  })
+
+  /**
+   * DAC7: ετήσια δεδομένα πωλητών (lib/statements dac7Report) — ?year=ΕΕΕΕ,
+   * ?format=csv για αρχείο. Περιέχει ΑΦΜ/IBAN: μόνο admin, με καταγραφή.
+   */
+  app.get('/dac7', async (req: any, reply) => {
+    const q = (req.query ?? {}) as any
+    const year = Number(q.year)
+    if (!Number.isInteger(year) || year < 2023 || year > 2100) return reply.code(400).send({ message: 'Μη έγκυρο έτος', field: 'year' })
+    const rep = await dac7Report(year)
+    await audit(req, { action: 'dac7_export', resource: 'payout', metadata: { year, sellers: rep.sellers.length, format: q.format === 'csv' ? 'csv' : 'json' } })
+    if (q.format === 'csv') {
+      reply.header('Content-Type', 'text/csv; charset=utf-8')
+      reply.header('Content-Disposition', `attachment; filename="globipet-dac7-${year}.csv"`)
+      reply.header('Cache-Control', 'no-store')
+      return reply.send(dac7Csv(rep))
+    }
+    return { data: rep }
   })
 
   /** Ανά έμπορο: τι οφείλεται τώρα, τι είναι σε αναμονή, τι θέλει έλεγχο + στοιχεία πληρωμής. */

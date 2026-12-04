@@ -29,6 +29,9 @@ const AiEmotion         = lazy(() => import('@/pages/AiEmotion'))
 const AiStoolUrine      = lazy(() => import('@/pages/AiStoolUrine'))
 const PetLegal          = lazy(() => import('@/pages/PetLegal'))
 const PetPassport       = lazy(() => import('@/pages/PetPassport'))
+const MyPatientsPage    = lazy(() => import('@/pages/MyPatientsPage'))      // κτηνίατρος: κοινόχρηστοι φάκελοι
+const MyAppointmentsPage = lazy(() => import('@/pages/MyAppointmentsPage'))  // προσωπικό κλινικής: τα ραντεβού μου
+const MyOffersPage      = lazy(() => import('@/pages/MyOffersPage'))        // στοχευμένες προσφορές παρόχων
 const Shelters          = lazy(() => import('@/pages/Shelters'))
 const WelfareOrgs       = lazy(() => import('@/pages/WelfareOrgs'))
 const Playdates         = lazy(() => import('@/pages/Playdates'))
@@ -283,6 +286,9 @@ export default function App() {
                 <Route path="/cookies"         element={<CookiePreferencesPage />} />
                 <Route path="/legal"           element={<PetLegal />} />
                 <Route path="/passport"        element={<PrivateRoute><PetPassport /></PrivateRoute>} />
+                <Route path="/my-patients"     element={<PrivateRoute><MyPatientsPage /></PrivateRoute>} />
+                <Route path="/my-appointments" element={<PrivateRoute><MyAppointmentsPage /></PrivateRoute>} />
+                <Route path="/my-offers"       element={<PrivateRoute><MyOffersPage /></PrivateRoute>} />
                 <Route path="/shelters"       element={<Shelters />} />
                 <Route path="/welfare-organisations" element={<WelfareOrgs />} />
                 {/* Υιοθεσία: ο κατάλογος και η σελίδα ζώου είναι δημόσια· τα υπόλοιπα με λογαριασμό. */}

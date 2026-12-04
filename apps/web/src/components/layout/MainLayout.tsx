@@ -2,7 +2,7 @@
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Home, Heart, ShoppingBag, Scissors, Search, Bell, ShoppingCart, Menu, X, ChevronDown, LogOut, User, Settings, PawPrint, Calendar, MessageSquare, Stethoscope, MapPin, Shield, Brain, BookOpen, Building2, MoreHorizontal, Video, FileText, Dna, Scale, Sun, Moon, Home as HomeIcon, HeartHandshake, HeartPulse, FlaskConical, CalendarDays, Dog, Flame, Inbox, Compass, Users, Wrench, Info, LayoutDashboard } from 'lucide-react'
+import { Home, Heart, ShoppingBag, Scissors, Search, Bell, ShoppingCart, Menu, X, ChevronDown, LogOut, User, Settings, PawPrint, Calendar, MessageSquare, Stethoscope, MapPin, Shield, Brain, BookOpen, Building2, MoreHorizontal, Video, FileText, Dna, Scale, Sun, Moon, Home as HomeIcon, HeartHandshake, HeartPulse, FlaskConical, CalendarDays, Dog, Flame, Inbox, Compass, Users, Wrench, Info, LayoutDashboard, Tag } from 'lucide-react'
 import { useThemeStore } from '@/store/theme'
 import { useAuthStore } from '@/store/auth'
 import { useQuery } from '@tanstack/react-query'
@@ -13,6 +13,7 @@ import PetQuickWidget from '@/components/layout/PetQuickWidget'
 import CartDrawer from '@/components/features/marketplace/CartDrawer'
 import NotificationsPanel from '@/components/ui/NotificationsPanel'
 import { COMPANY } from '@/lib/company'
+import { useWork } from '@/hooks/useWork'
 
 // Ε17 (Product Manager): κεφαλίδα = Αρχική · Υπηρεσίες · Κατάστημα + τέσσερις
 // ομάδες. Ο ιατρικός φάκελος δεν είναι πια στην κορυφή — δένεται με το
@@ -251,6 +252,13 @@ export default function MainLayout() {
   // τις 20 της σελίδας)· limit=1 — η λίστα δεν χρειάζεται εδώ. Δικό του
   // κλειδί κάτω από το ['notifications']: το invalidate του πάνελ το ανανεώνει,
   // και δεν συγκρούεται με το ['notifications'] (πίνακας) του ProviderLayout.
+  // Κτηνίατρος με κοινόχρηστους φακέλους / μέλος προσωπικού κλινικής.
+  const { data: work } = useWork()
+  const workLinks = [
+    ...(work?.patients ? [{ to: '/my-patients', icon: Stethoscope, label: t('care.menu.patients') }] : []),
+    ...(work?.staff ? [{ to: '/my-appointments', icon: CalendarDays, label: t('care.menu.appointments') }] : []),
+  ]
+
   const { data: unreadNotifications = 0 } = useQuery<number>({
     queryKey: ['notifications', 'unread-count'],
     queryFn: () => api.get('/notifications?unread=true&limit=1').then(r =>
@@ -370,8 +378,10 @@ export default function MainLayout() {
                           { to: '/bookings',   icon: Calendar,      label: t('nav.myBookings') },
                           { to: '/orders',     icon: ShoppingBag,   label: t('nav.orders') },
                           { to: '/wishlist',   icon: Heart,         label: t('nav.wishlist') },
+                          { to: '/my-offers',  icon: Tag,           label: t('care.menu.offers') },
                           { to: '/telehealth', icon: Video,         label: t('nav.telehealth') },
                           { to: '/inbox',      icon: Inbox,         label: t('pgInbox.title') },
+                          ...workLinks,
                         ].map(item => (
                           <Link key={item.to} to={item.to} onClick={() => setUserMenuOpen(false)}
                             className="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
@@ -590,7 +600,9 @@ export default function MainLayout() {
                         { to: '/bookings', icon: Calendar,    label: t('nav.myBookings') },
                         { to: '/orders',   icon: ShoppingBag, label: t('nav.orders') },
                         { to: '/wishlist', icon: Heart,       label: t('nav.wishlist') },
+                        { to: '/my-offers', icon: Tag,        label: t('care.menu.offers') },
                         { to: '/inbox',    icon: Inbox,       label: t('pgInbox.title') },
+                        ...workLinks,
                       ].map(item => (
                         <Link key={item.to} to={item.to} onClick={() => setMoreOpen(false)}
                           className="flex items-center gap-3 px-3 py-3 rounded-xl text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">

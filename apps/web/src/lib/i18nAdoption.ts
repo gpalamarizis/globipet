@@ -15,7 +15,7 @@ const el = {
   title: 'Υιοθεσία ζώων',
   subtitle: 'Δώσε σε ένα ζώο σπίτι — ή βρες νέα οικογένεια για ένα ζώο που φροντίζεις.',
   tabs: { animals: 'Ζώα για υιοθεσία', stories: 'Βρήκαν σπίτι', guide: 'Νομικός οδηγός & AI' },
-  cta: { give: 'Δώσε για υιοθεσία', myApplications: 'Οι αιτήσεις μου', favorites: 'Αγαπημένα', manage: 'Οι αγγελίες μου' },
+  cta: { give: 'Δώσε για υιοθεσία', myApplications: 'Οι αιτήσεις μου', favorites: 'Αγαπημένα', manage: 'Οι αγγελίες μου', favoritesEmpty: 'Δεν έχεις αγαπημένα ακόμη. Πάτα την καρδιά σε μια αγγελία για να τη βρίσκεις εδώ.' },
   filters: {
     search: 'Αναζήτηση ονόματος, ράτσας ή πόλης', all: 'Όλα', species: 'Είδος', age: 'Ηλικία', sex: 'Φύλο', size: 'Μέγεθος',
     country: 'Χώρα', listerType: 'Από', organisations: 'Οργανισμούς', individuals: 'Ιδιώτες', more: 'Περισσότερα φίλτρα',
@@ -109,7 +109,7 @@ const en: Dict = {
   title: 'Pet adoption',
   subtitle: 'Give an animal a home — or find a new family for an animal in your care.',
   tabs: { animals: 'Animals for adoption', stories: 'Found a home', guide: 'Legal guide & AI' },
-  cta: { give: 'Rehome an animal', myApplications: 'My applications', favorites: 'Favourites', manage: 'My listings' },
+  cta: { give: 'Rehome an animal', myApplications: 'My applications', favorites: 'Favourites', manage: 'My listings', favoritesEmpty: 'No favourites yet. Tap the heart on a listing to find it here.' },
   filters: {
     search: 'Search name, breed or city', all: 'All', species: 'Species', age: 'Age', sex: 'Sex', size: 'Size',
     country: 'Country', listerType: 'From', organisations: 'Organisations', individuals: 'Private persons', more: 'More filters',
@@ -201,7 +201,7 @@ const es: Dict = {
   title: 'Adopción de animales',
   subtitle: 'Da un hogar a un animal — o encuentra una nueva familia para un animal que cuidas.',
   tabs: { animals: 'Animales en adopción', stories: 'Encontraron hogar', guide: 'Guía legal e IA' },
-  cta: { give: 'Dar en adopción', myApplications: 'Mis solicitudes', favorites: 'Favoritos', manage: 'Mis anuncios' },
+  cta: { give: 'Dar en adopción', myApplications: 'Mis solicitudes', favorites: 'Favoritos', manage: 'Mis anuncios', favoritesEmpty: 'Aún no tienes favoritos. Toca el corazón de un anuncio para encontrarlo aquí.' },
   filters: {
     search: 'Buscar nombre, raza o ciudad', all: 'Todos', species: 'Especie', age: 'Edad', sex: 'Sexo', size: 'Tamaño',
     country: 'País', listerType: 'De', organisations: 'Organizaciones', individuals: 'Particulares', more: 'Más filtros',
@@ -293,7 +293,7 @@ const fr: Dict = {
   title: 'Adoption d’animaux',
   subtitle: 'Offrez un foyer à un animal — ou trouvez une nouvelle famille pour un animal dont vous prenez soin.',
   tabs: { animals: 'Animaux à l’adoption', stories: 'Ils ont trouvé un foyer', guide: 'Guide juridique & IA' },
-  cta: { give: 'Proposer à l’adoption', myApplications: 'Mes demandes', favorites: 'Favoris', manage: 'Mes annonces' },
+  cta: { give: 'Proposer à l’adoption', myApplications: 'Mes demandes', favorites: 'Favoris', manage: 'Mes annonces', favoritesEmpty: 'Pas encore de favoris. Touchez le cœur d’une annonce pour la retrouver ici.' },
   filters: {
     search: 'Rechercher un nom, une race ou une ville', all: 'Tous', species: 'Espèce', age: 'Âge', sex: 'Sexe', size: 'Taille',
     country: 'Pays', listerType: 'Proposé par', organisations: 'Organisations', individuals: 'Particuliers', more: 'Plus de filtres',
@@ -385,7 +385,7 @@ const zh: Dict = {
   title: '宠物领养',
   subtitle: '给动物一个家——或为你照顾的动物寻找新家庭。',
   tabs: { animals: '待领养动物', stories: '已找到家', guide: '法律指南与AI' },
-  cta: { give: '发布送养', myApplications: '我的申请', favorites: '收藏', manage: '我的送养信息' },
+  cta: { give: '发布送养', myApplications: '我的申请', favorites: '收藏', manage: '我的送养信息', favoritesEmpty: '还没有收藏。点击信息上的爱心即可在此找到。' },
   filters: {
     search: '搜索名字、品种或城市', all: '全部', species: '种类', age: '年龄', sex: '性别', size: '体型',
     country: '国家', listerType: '发布者', organisations: '机构', individuals: '个人', more: '更多筛选',

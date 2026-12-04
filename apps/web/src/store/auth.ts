@@ -131,13 +131,23 @@ export const useAuthStore = create<AuthState>()(
         }
       },
 
+      /**
+       * Νέο τοκεν από το POST /auth/refresh (sliding session — βλ.
+       * renewSessionIfNeeded πιο κάτω). Σε σφάλμα δικτύου δεν αποσυνδέει·
+       * ένα 401 το χειρίζεται ο interceptor του api.ts.
+       */
       refreshToken: async () => {
+        const before = get().token
+        if (!before) return
         try {
           const { data } = await api.post('/auth/refresh')
-          set({ token: data.token })
-          api.defaults.headers.common['Authorization'] = `Bearer ${data.token}`
+          const fresh = data?.token
+          if (typeof fresh === 'string' && fresh && get().token === before) {
+            set({ token: fresh })
+            api.defaults.headers.common['Authorization'] = `Bearer ${fresh}`
+          }
         } catch {
-          get().logout()
+          /* δίκτυο: ξανά στην επόμενη ευκαιρία */
         }
       },
 
@@ -192,3 +202,49 @@ setTokenRotationHandler((token) => {
   useAuthStore.setState({ token })
   api.defaults.headers.common['Authorization'] = `Bearer ${token}`
 })
+
+/**
+ * ΑΝΑΝΕΩΣΗ ΣΥΝΕΔΡΙΑΣ (sliding session) — ίδια λογική με το κινητό.
+ *
+ *   Το τοκεν λήγει 7 ημέρες μετά την έκδοση και το refreshToken() δεν το
+ *   καλούσε κανείς: κάθε χρήστης αποσυνδεόταν την 8η μέρα. Τώρα, όταν μένουν
+ *   λιγότερες από 6 ημέρες, παίρνουμε νέο: στο φόρτωμα, όταν η καρτέλα
+ *   ξαναγίνεται ορατή/ενεργή και κάθε ώρα όσο μένει ανοιχτή.
+ */
+const RENEW_BELOW_SECONDS = 6 * 24 * 60 * 60
+
+export function tokenSecondsLeft(token: string): number | null {
+  try {
+    const part = token.split('.')[1]
+    if (!part) return null
+    const json = atob(part.replace(/-/g, '+').replace(/_/g, '/'))
+    const exp = Number(JSON.parse(json)?.exp)
+    if (!Number.isFinite(exp)) return null
+    return exp - Math.floor(Date.now() / 1000)
+  } catch {
+    return null
+  }
+}
+
+let renewing: Promise<void> | null = null
+
+export function renewSessionIfNeeded(): Promise<void> {
+  const { token, isAuthenticated } = useAuthStore.getState()
+  if (!token || !isAuthenticated) return Promise.resolve()
+  const left = tokenSecondsLeft(token)
+  if (left != null && left > RENEW_BELOW_SECONDS) return Promise.resolve()
+  if (!renewing) {
+    renewing = useAuthStore.getState().refreshToken().finally(() => { renewing = null })
+  }
+  return renewing
+}
+
+if (typeof window !== 'undefined') {
+  // Μετά το rehydrate του persist (συγχρονικό με localStorage).
+  setTimeout(() => { void renewSessionIfNeeded() }, 0)
+  window.addEventListener('focus', () => { void renewSessionIfNeeded() })
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') void renewSessionIfNeeded()
+  })
+  window.setInterval(() => { void renewSessionIfNeeded() }, 60 * 60 * 1000)
+}

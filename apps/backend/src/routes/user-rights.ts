@@ -309,6 +309,7 @@ const userRightsRoutes: FastifyPluginAsync = async (app) => {
       // Marketplace (ως έμπορος): στοιχεία εμπόρου (ΑΦΜ/IBAN αποκρυπτογραφημένα), αποστολές, αποδόσεις.
       merchant_profile: merchantForOwner(await prisma.merchantProfile.findUnique({ where: { provider_email: email } })),
       shipments_as_seller: await prisma.orderShipment.findMany({ where: { provider_email: email } }),
+      return_requests: await prisma.returnRequest.findMany({ where: { OR: [{ user_email: email }, { provider_email: email }] } }),
       payouts_received: await prisma.payout.findMany({ where: { provider_email: email }, include: { items: true } }),
       push_devices: pushSubscriptions,
       staff_profiles: staffProfiles,

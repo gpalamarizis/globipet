@@ -1,10 +1,10 @@
 import { useCallback, useState } from 'react'
-import { View, Text, StyleSheet } from 'react-native'
+import { View, Text, StyleSheet, TouchableOpacity, Share, Alert } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Wallet, Clock, AlertCircle, CheckCircle } from 'lucide-react-native'
+import { Wallet, Clock, AlertCircle, CheckCircle, FileSpreadsheet, ChevronLeft, ChevronRight, Share2 } from 'lucide-react-native'
 import { api } from '../../src/lib/api'
-import { Screen, Card, Badge, SkeletonRows } from '@/components/ui'
+import { Screen, Card, Badge, SkeletonRows, Button } from '@/components/ui'
 import { money } from '@/components/merchant'
 import { colors, space, radius, type, weight, icon } from '@/theme'
 import { fmtYmd } from '@/lib/dates'
@@ -21,8 +21,37 @@ export default function ProviderPayouts() {
     }),
   })
   const onRefresh = useCallback(async () => {
-    setRefreshing(true); await qc.invalidateQueries({ queryKey: ['provider-payouts'] }); setRefreshing(false)
+    setRefreshing(true)
+    await Promise.all([qc.invalidateQueries({ queryKey: ['provider-payouts'] }), qc.invalidateQueries({ queryKey: ['provider-statement'] })])
+    setRefreshing(false)
   }, [qc])
+
+  // Μηνιαία κατάσταση για τον λογιστή — ίδια με το web (GET /provider/statement).
+  const now = new Date()
+  const [ym, setYm] = useState({ y: now.getFullYear(), m: now.getMonth() + 1 })
+  const month = `${ym.y}-${String(ym.m).padStart(2, '0')}`
+  const isCurrent = ym.y === now.getFullYear() && ym.m === now.getMonth() + 1
+  const shift = (d: number) => setYm(({ y, m }) => {
+    const n = m + d
+    return n < 1 ? { y: y - 1, m: 12 } : n > 12 ? { y: y + 1, m: 1 } : { y, m: n }
+  })
+  const { data: stmt } = useQuery({
+    queryKey: ['provider-statement', month],
+    queryFn: () => api.get('/provider/statement', { params: { month } }).then(r => r.data?.data),
+  })
+  const [sharing, setSharing] = useState(false)
+  const shareCsv = async () => {
+    setSharing(true)
+    try {
+      const { data: csv } = await api.get('/provider/statement', { params: { month, format: 'csv' }, responseType: 'text', transformResponse: (x: any) => x })
+      await Share.share({ title: `GlobiPet ${month}`, message: String(csv).replace(/^\uFEFF/, '') })
+    } catch (e: any) {
+      Alert.alert(t('common.error'), e?.message || t('common.something_wrong'))
+    } finally {
+      setSharing(false)
+    }
+  }
+  const monthLabel = new Date(ym.y, ym.m - 1, 1).toLocaleDateString(i18n.language, { month: 'long', year: 'numeric' })
 
   const paid = (data?.history ?? []).reduce((a, h) => a + (Number(h.amount) || 0), 0)
   const cards = [
@@ -66,6 +95,32 @@ export default function ProviderPayouts() {
             ))}
         </Card>
 
+        <Card style={{ marginBottom: space.md }}>
+          <View style={s.stHead}>
+            <FileSpreadsheet size={icon.sm} color={colors.brand} />
+            <Text style={[s.cardTitle, { marginBottom: 0, flex: 1 }]}>{t('merchant.statement.title')}</Text>
+          </View>
+          <Text style={[s.meta, { marginBottom: space.sm }]}>{t('merchant.statement.intro')}</Text>
+          <View style={s.monthRow}>
+            <TouchableOpacity onPress={() => shift(-1)} hitSlop={10} style={s.monthBtn}><ChevronLeft size={icon.sm} color={colors.text} /></TouchableOpacity>
+            <Text style={s.monthTxt}>{monthLabel}</Text>
+            <TouchableOpacity onPress={() => !isCurrent && shift(1)} hitSlop={10} style={[s.monthBtn, isCurrent && { opacity: 0.3 }]} disabled={isCurrent}>
+              <ChevronRight size={icon.sm} color={colors.text} />
+            </TouchableOpacity>
+          </View>
+          {stmt?.totals && (stmt.totals.count === 0 ? <Text style={s.meta}>{t('merchant.statement.empty')}</Text> : <>
+            {(['gross', 'refunded', 'commission', 'net'] as const).map((k, i) => (
+              <View key={k} style={[s.row, i > 0 && s.rowBorder]}>
+                <Text style={[s.txt, { flex: 1 }]}>{t(`merchant.statement.${k}`)}</Text>
+                <Text style={[s.amount, k === 'net' && { color: colors.success }]}>{money(stmt.totals[k])}</Text>
+              </View>
+            ))}
+            <Text style={s.meta}>{t('merchant.statement.count', { count: stmt.totals.count })} · {t('merchant.statement.payouts')}: {money(stmt.payouts_total)}</Text>
+            <Button label={t('merchant.statement.share')} variant="secondary" full loading={sharing}
+              icon={<Share2 size={16} color={colors.text} />} onPress={shareCsv} style={{ marginTop: space.md }} />
+          </>)}
+        </Card>
+
         <Card>
           <Text style={s.cardTitle}>{t('merchant.payouts.history')}</Text>
           {data.history.length === 0 ? <Text style={s.meta}>{t('merchant.payouts.noHistory')}</Text> :
@@ -97,4 +152,8 @@ const s = StyleSheet.create({
   txt: { ...type.body, color: colors.text },
   meta: { ...type.caption, color: colors.textMuted },
   amount: { ...type.body, fontWeight: weight.semibold, color: colors.text, minWidth: 72, textAlign: 'right' },
+  stHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginBottom: space.xs },
+  monthRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: space.sm },
+  monthBtn: { width: 36, height: 36, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
+  monthTxt: { ...type.body, fontWeight: weight.semibold, color: colors.text, textTransform: 'capitalize' },
 })

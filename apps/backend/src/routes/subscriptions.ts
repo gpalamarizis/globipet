@@ -64,6 +64,11 @@ const subscriptionsRoutes: FastifyPluginAsync = async (app) => {
       const session = await stripe.checkout.sessions.create({
         mode: 'subscription',
         customer_email: user.email,
+        // Διεύθυνση παράδοσης και τηλέφωνο: το Stripe τα κρατά στον πελάτη και
+        // τα αντιγράφει σε κάθε μηνιαίο τιμολόγιο (invoice.customer_shipping),
+        // απ' όπου τα παίρνει η παραγγελία παράδοσης και η αποστολή του εμπόρου.
+        shipping_address_collection: { allowed_countries: ['GR', 'CY'] },
+        phone_number_collection: { enabled: true },
         // Στο ίδιο το session (όχι μόνο στη συνδρομή), για τον έλεγχο ανοιχτού checkout.
         metadata: { user_id: String(user.id), product_id: product.id },
         line_items: [{

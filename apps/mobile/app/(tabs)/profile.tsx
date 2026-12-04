@@ -5,13 +5,14 @@ import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Image, Alert, Pla
 import { useTabSpace } from '@/hooks/useTabSpace'
 import { useTranslation } from 'react-i18next'
 import { useRouter } from 'expo-router'
-import { PawPrint, Calendar, Package, MapPin, Globe, ShieldCheck, ChevronRight, LogOut, User as UserIcon, LayoutDashboard, Sparkles, Heart, Pencil, SlidersHorizontal, FileText, Lock, Bell, KeyRound, LifeBuoy, RotateCcw, Camera, Phone, MessageSquareText, Settings, Star, Trophy, Crown, Receipt, TriangleAlert } from 'lucide-react-native'
+import { PawPrint, Calendar, Package, MapPin, Globe, ShieldCheck, ChevronRight, LogOut, User as UserIcon, LayoutDashboard, Sparkles, Heart, Pencil, SlidersHorizontal, FileText, Lock, Bell, KeyRound, LifeBuoy, RotateCcw, Camera, Phone, MessageSquareText, Settings, Star, Trophy, Crown, Receipt, TriangleAlert, Stethoscope, CalendarCheck, Tag } from 'lucide-react-native'
 import { useAuthStore } from '../../src/store/auth'
 import { pickAndUploadImage } from '@/lib/uploadImage'
 import { colors, space, radius, type, weight, shadow, icon, touch } from '@/theme'
 import { fmtDateShort } from '@/lib/dates'
 import { fmtEur } from '@/lib/money'
 import StaffInvitationsCard from '@/components/StaffInvitationsCard'
+import { useWork } from '@/hooks/useWork'
 import NotificationBell from '@/components/NotificationBell'
 import { useMembership } from '../membership'
 import { DIGITAL_PURCHASES_IN_APP } from '../../src/lib/storePolicy'
@@ -269,17 +270,22 @@ export default function ProfileScreen() {
     : aiSt === 'active' || aiSt === 'trial' ? colors.success : colors.textMuted
 
   const hasPassword = !((user as any)?.google_id || (user as any)?.facebook_id)
+  const { data: work } = useWork()
 
   const GROUPS: { key: string; titleKey: string; items: MenuItem[] }[] = [
     { key: 'activity', titleKey: 'accountHub.activity', items: [
       { key: 'bookings', Icon: Calendar, labelKey: 'profile.menu.bookings', route: '/bookings' },
       { key: 'orders',   Icon: Package,  labelKey: 'profile.menu.orders',   route: '/orders' },
       { key: 'wishlist', Icon: Heart,    labelKey: 'wishlist.title',        route: '/wishlist' },
+      { key: 'offers',   Icon: Tag,      labelKey: 'care.menu.offers',      route: '/my-offers' },
       { key: 'reviews',  Icon: Star,     labelKey: 'myReviews.title',       route: '/my-reviews' },
     ] },
     { key: 'pets', titleKey: 'home.my_pets', items: [
       // Η επικεφαλίδα λέει ήδη «Τα κατοικίδιά μου»· η γραμμή δείχνει πόσα είναι.
       { key: 'pets', Icon: PawPrint, label: t('accountHub.petsCount', { count: pets.length }), route: '/(tabs)/pets' },
+      // Κτηνίατρος με κοινόχρηστους φακέλους / μέλος προσωπικού κλινικής (ίδιο με το web).
+      ...(work?.patients ? [{ key: 'patients', Icon: Stethoscope, labelKey: 'care.menu.patients', route: '/my-patients' }] : []),
+      ...(work?.staff ? [{ key: 'appointments', Icon: CalendarCheck, labelKey: 'care.menu.appointments', route: '/my-appointments' }] : []),
     ] },
   ]
   const GROUPS_AFTER: { key: string; titleKey: string; items: MenuItem[] }[] = [

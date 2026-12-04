@@ -173,6 +173,8 @@ export function internalRoute(target: unknown, type?: unknown): string | null {
   // δείχνει τις σημερινές τηλεσυνεδρίες με κουμπί εισόδου στην κλήση.
   // Νέα παραγγελία προϊόντος → οι παραγγελίες του εμπόρου.
   if (target.startsWith('/provider?tab=orders')) return '/(provider)/orders'
+  // Νέο αίτημα επιστροφής προϊόντος → οι επιστροφές του εμπόρου.
+  if (target.startsWith('/provider?tab=returns')) return '/(provider)/returns'
   if (target === '/provider' || target.startsWith('/provider/') || target.startsWith('/provider?')) return '/(provider)'
   // Υιοθεσία: ο server στέλνει διαδρομές του web (/adoption/applications/:id).
   const adoptionApp = /^\/adoption\/applications\/([^/?#]+)/.exec(target)

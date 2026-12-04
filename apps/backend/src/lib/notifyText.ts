@@ -63,6 +63,30 @@ const TITLES: Record<string, Row> = {
     el: 'Η παραγγελία σου στάλθηκε', en: 'Your order has shipped', es: 'Tu pedido ha sido enviado',
     fr: 'Votre commande a été expédiée', zh: '您的订单已发货',
   },
+  offer_for_you: {
+    el: 'Νέα προσφορά για σένα', en: 'A new offer for you', es: 'Una nueva oferta para ti',
+    fr: 'Une nouvelle offre pour vous', zh: '您有一个新优惠',
+  },
+  order_item_unavailable: {
+    el: 'Προϊόν μη διαθέσιμο — επιστροφή χρημάτων', en: 'Item unavailable — refund issued', es: 'Producto no disponible: reembolso realizado',
+    fr: 'Article indisponible — remboursement effectué', zh: '商品缺货——已退款',
+  },
+  return_requested: {
+    el: 'Νέο αίτημα επιστροφής προϊόντος', en: 'New product return request', es: 'Nueva solicitud de devolución',
+    fr: 'Nouvelle demande de retour', zh: '新的退货申请',
+  },
+  return_approved: {
+    el: 'Η επιστροφή σου εγκρίθηκε', en: 'Your return was approved', es: 'Tu devolución ha sido aprobada',
+    fr: 'Votre retour a été accepté', zh: '您的退货已获批准',
+  },
+  return_rejected: {
+    el: 'Η επιστροφή σου απορρίφθηκε', en: 'Your return was declined', es: 'Tu devolución ha sido rechazada',
+    fr: 'Votre retour a été refusé', zh: '您的退货被拒绝',
+  },
+  return_refunded: {
+    el: 'Επιστροφή χρημάτων για την επιστροφή σου', en: 'Refund issued for your return', es: 'Reembolso de tu devolución realizado',
+    fr: 'Remboursement de votre retour effectué', zh: '您的退货已退款',
+  },
   order_delivered: {
     el: 'Η παραγγελία σου παραδόθηκε', en: 'Your order was delivered', es: 'Tu pedido ha sido entregado',
     fr: 'Votre commande a été livrée', zh: '您的订单已送达',

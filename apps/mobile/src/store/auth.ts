@@ -314,6 +314,81 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 }))
 
+/**
+ * ΑΝΑΝΕΩΣΗ ΣΥΝΕΔΡΙΑΣ (sliding session)
+ *
+ *   Το τοκεν του server λήγει 7 ημέρες μετά την έκδοσή του. Χωρίς ανανέωση,
+ *   ο χρήστης που ανοίγει την εφαρμογή κάθε μέρα αποσυνδεόταν ούτως ή άλλως
+ *   την 8η μέρα. Τώρα, όταν μένουν λιγότερες από 6 ημέρες (δηλ. το τοκεν
+ *   είναι πάνω από μία μέρα παλιό), παίρνουμε νέο από το POST /auth/refresh:
+ *   στην εκκίνηση και κάθε φορά που η εφαρμογή έρχεται στο προσκήνιο
+ *   (app/_layout.tsx). Αποσυνδέεται μόνο όποιος έμεινε 7 μέρες χωρίς να την ανοίξει.
+ *
+ *   Σφάλμα δικτύου: τίποτα (ξαναδοκιμάζει στο επόμενο άνοιγμα). 401: το
+ *   χειρίζεται το api.ts όπως κάθε ληγμένη συνεδρία.
+ */
+const RENEW_BELOW_SECONDS = 6 * 24 * 60 * 60
+
+function base64UrlDecode(input: string): string {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
+  const s = input.replace(/-/g, '+').replace(/_/g, '/')
+  let out = ''
+  let buf = 0
+  let bits = 0
+  for (const c of s) {
+    if (c === '=') break
+    const v = chars.indexOf(c)
+    if (v < 0) continue
+    buf = ((buf << 6) | v) & 0xffffff
+    bits += 6
+    if (bits >= 8) {
+      bits -= 8
+      out += String.fromCharCode((buf >> bits) & 0xff)
+    }
+  }
+  return out
+}
+
+/** Δευτερόλεπτα ως τη λήξη του τοκεν· null αν δεν διαβάζεται. */
+export function tokenSecondsLeft(token: string): number | null {
+  try {
+    const part = token.split('.')[1]
+    if (!part) return null
+    const exp = Number(JSON.parse(base64UrlDecode(part))?.exp)
+    if (!Number.isFinite(exp)) return null
+    return exp - Math.floor(Date.now() / 1000)
+  } catch {
+    return null
+  }
+}
+
+let renewing: Promise<void> | null = null
+
+export function renewSessionIfNeeded(): Promise<void> {
+  const { token, isAuthenticated } = useAuthStore.getState()
+  if (!token || !isAuthenticated) return Promise.resolve()
+  const left = tokenSecondsLeft(token)
+  if (left != null && left > RENEW_BELOW_SECONDS) return Promise.resolve()
+  if (renewing) return renewing
+  renewing = (async () => {
+    try {
+      const { data } = await api.post('/auth/refresh')
+      const fresh = (data as any)?.token
+      // Μόνο αν στο μεταξύ δεν άλλαξε η συνεδρία (αποσύνδεση/άλλος λογαριασμός).
+      if (typeof fresh === 'string' && fresh && useAuthStore.getState().token === token) {
+        setAuthToken(fresh)
+        try { await SecureStore.setItemAsync('token', fresh) } catch {}
+        useAuthStore.setState({ token: fresh })
+      }
+    } catch {
+      /* δίκτυο: ξανά στο επόμενο άνοιγμα — 401: το χειρίζεται το api.ts */
+    } finally {
+      renewing = null
+    }
+  })()
+  return renewing
+}
+
 // Ε12: όταν ο server ανακυκλώνει το τοκεν (αλλαγή κωδικού), η συνεδρία το παίρνει αμέσως.
 setTokenRotationHandler((token) => {
   useAuthStore.setState({ token })
